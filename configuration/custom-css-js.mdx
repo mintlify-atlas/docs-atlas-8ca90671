@@ -1,0 +1,81 @@
+---
+title: "Custom CSS & JS"
+description: "Add custom styles and scripts to Homepage using custom.css and custom.js."
+---
+
+Homepage supports adding your own custom CSS and JavaScript. Use this feature at your own risk.
+
+<Warning>
+Custom CSS and JavaScript are applied globally and can interfere with Homepage's built-in styles and behavior. Test changes carefully.
+</Warning>
+
+## Setup
+
+<Steps>
+  <Step title="Locate your config directory">
+    Your config directory is the folder you mounted to `/app/config` in your Docker setup. It contains `services.yaml`, `settings.yaml`, and other config files.
+  </Step>
+
+  <Step title="Edit custom.css or custom.js">
+    Open (or create) `custom.css` in your config directory to add custom styles. Open (or create) `custom.js` to add custom JavaScript.
+
+    These files are loaded automatically — no additional configuration is needed.
+  </Step>
+
+  <Step title="Target elements with CSS selectors or IDs">
+    Use browser developer tools to inspect Homepage's elements and find the classes or IDs to target. You can also assign a custom `id` to any service or bookmark to make targeting easier.
+  </Step>
+</Steps>
+
+## Setting a custom ID on a service or bookmark
+
+Add an `id` field to any service or bookmark in your YAML config:
+
+```yaml
+- My Service:
+    id: myserviceid
+    icon: icon.png
+    href: http://localhost/
+    description: My service
+```
+
+Then target it in `custom.css`:
+
+```css
+#myserviceid {
+  border: 2px solid #2e98d1;
+  border-radius: 8px;
+}
+```
+
+Or in `custom.js`:
+
+```javascript
+document.getElementById('myserviceid').addEventListener('click', () => {
+  console.log('Service clicked');
+});
+```
+
+## Practical example
+
+The following example adds a colored left border to a specific service card and a custom font size to all service descriptions.
+
+**`services.yaml`**
+
+```yaml
+- Media:
+    - Plex:
+        id: plex-card
+        icon: plex.png
+        href: http://plex.host/
+        description: Media server
+```
+
+**`custom.css`**
+
+```css
+/* Highlight a specific card using its custom id */
+#plex-card {
+  border-left: 4px solid #e5a00d;
+}
+```

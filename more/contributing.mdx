@@ -1,0 +1,135 @@
+---
+title: "Contributing"
+description: "How to set up a development environment, follow coding standards, and submit contributions to Homepage."
+---
+
+Contributions are welcome. This page covers setting up a local development environment, coding standards, and the guidelines you need to follow before submitting a pull request.
+
+<Note>
+  All contributions are licensed under the [GNU General Public License v3.0](https://choosealicense.com/licenses/gpl-3.0/), the same license that covers the project.
+</Note>
+
+## Development setup
+
+<Steps>
+  <Step title="Clone the repository">
+    ```bash
+    git clone https://github.com/gethomepage/homepage.git
+    ```
+  </Step>
+  <Step title="Install dependencies">
+    This project uses [pnpm](https://pnpm.io/). Use pnpm to install packages:
+
+    ```bash
+    pnpm install
+    ```
+  </Step>
+  <Step title="Start the development server">
+    ```bash
+    pnpm dev
+    ```
+
+    Open [http://localhost:3000](http://localhost:3000) to see the running application. Homepage is a [Next.js](https://nextjs.org/) application — refer to the Next.js docs for advanced development workflows.
+  </Step>
+</Steps>
+
+## Code linting
+
+After installing dependencies, lint your code with:
+
+```bash
+pnpm lint
+```
+
+## Testing
+
+Homepage uses [Vitest](https://vitest.dev/) for unit and component tests.
+
+<CodeGroup>
+
+```bash Run tests
+pnpm test
+```
+
+```bash Run tests with coverage
+pnpm test:coverage
+```
+
+</CodeGroup>
+
+### What tests to include
+
+- **New or updated widgets** — include a component test near the widget component (for example `src/widgets/<widget>/component.test.jsx`) covering the loading/placeholder state, error state, and a representative happy-path render.
+- **Widget definition files** (`src/widgets/<widget>/widget.js`) — add or update `src/widgets/<widget>/widget.test.js` to cover config and mapping behavior.
+- **Custom proxies** (`src/widgets/<widget>/proxy.js`) — add `src/widgets/<widget>/proxy.test.js` validating request construction (URL, query params, headers/auth), response mapping, and error pathways.
+- **Page tests** — place these under `src/__tests__/pages/**`, not under `src/pages/**` (Next.js treats files there as routes).
+
+## Code formatting with pre-commit hooks
+
+Homepage uses Git [pre-commit](https://git-scm.com/book/en/v2/Customizing-Git-Git-Hooks) hooks to enforce consistent formatting before each commit. If formatting is incorrect the commit is rejected. Most hooks automatically reformat the failing files — all you need to do is `git add` them again and retry the commit.
+
+See the [pre-commit documentation](https://pre-commit.com/#install) to install the hooks.
+
+## Reporting bugs
+
+Use [GitHub Discussions](https://github.com/gethomepage/homepage/discussions/new?category=support) to report bugs. Do not open a GitHub issue unless a project maintainer asks you to.
+
+A good bug report includes:
+
+- A summary and background
+- Steps to reproduce (be specific; include example configurations)
+- What you expected to happen
+- What actually happened
+- Any notes on what you've already tried
+
+## Contribution guidelines
+
+### New features and enhancements
+
+- Every new feature or enhancement — no matter how small — must be linked to an existing feature request discussion that has community interest (comments or up-votes). This prevents adding and maintaining features that benefit only a small number of users.
+- For larger feature ideas, open a discussion first.
+
+### Service widget guidelines
+
+<AccordionGroup>
+
+  <Accordion title="Community interest threshold">
+    Only submit widgets that target a feature request discussion with at least **20 up-votes**. This keeps overall widget maintenance under control.
+
+    The project also reserves the right to decline widgets for projects that are very new (roughly less than one year old) or have a small reach (e.g. low GitHub stars).
+  </Accordion>
+
+  <Accordion title="Read-only widgets">
+    Widgets must be **read-only**. They must not make write changes using the service's API. Homepage widgets are designed to surface information, not to replace the tool itself.
+  </Accordion>
+
+  <Accordion title="Layout and design">
+    - Widgets should be a single row of blocks.
+    - Widgets should be no more than **4 blocks wide** and should conform to the styling and design choices of existing widgets.
+    - Do not allow manually overriding the refresh interval — misconfigured intervals can cause performance problems.
+  </Accordion>
+
+  <Accordion title="Minimize API calls">
+    Keep the number of API calls to a minimum. Avoid adding a custom proxy unless it is absolutely necessary.
+  </Accordion>
+
+  <Accordion title="Prefer self-hosted open-source software">
+    Homepage is a dashboard for self-hosted services. Widgets should target self-hosted, open-source tools. Exceptions are made when there is no viable self-hosted or open-source alternative, but this is the general expectation.
+  </Accordion>
+
+</AccordionGroup>
+
+## Use of AI in pull requests
+
+Homepage does not accept pull requests where AI tools generated a significant proportion of the code. If you used AI assistance in writing the PR, state this explicitly in the PR description.
+
+## Repository maintenance
+
+The project uses automatic handling to keep the repository manageable:
+
+- Closed issues, pull requests, and discussions are locked after 30 days of inactivity.
+- Discussions with a marked answer are automatically closed.
+- Discussions in the **General** or **Support** categories are closed after 180 days of inactivity.
+- Feature requests that do not reach **20 up-votes within 180 days** or **40 up-votes within 365 days** are closed.
+
+Closed threads can be re-opened by maintainers, and users can always open a new discussion for related concerns.

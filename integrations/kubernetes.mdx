@@ -1,0 +1,230 @@
+---
+title: "Kubernetes Integration"
+description: "Connect Homepage to a Kubernetes cluster for automatic service discovery via Ingress, Traefik IngressRoute, and Gateway API annotations."
+---
+
+Homepage can connect to a Kubernetes cluster to display per-pod CPU and memory statistics and to automatically discover services from Ingress, Traefik IngressRoute, and Gateway API HttpRoute resources.
+
+## Requirements
+
+- Kubernetes 1.19+
+- Metrics Server
+- An Ingress controller (or optionally Gateway API)
+
+## Configuration
+
+The Kubernetes connection is configured in `kubernetes.yaml`. Choose one of three modes:
+
+| Mode | Description |
+|------|-------------|
+| `disabled` | Disables Kubernetes connectivity |
+| `default` | Uses the default kubeconfig [resolution](https://kubernetes.io/docs/concepts/configuration/organize-cluster-access-kubeconfig/) |
+| `cluster` | Uses a service account inside the cluster |
+
+```yaml kubernetes.yaml
+mode: cluster
+```
+
+### Enabling service discovery
+
+Enable ingress, Traefik IngressRoute, and/or Gateway API discovery by adding the relevant flags:
+
+```yaml kubernetes.yaml
+mode: cluster
+ingress: true   # enable Ingress discovery (default)
+traefik: true   # enable Traefik IngressRoute discovery
+gateway: true   # enable Gateway API HttpRoute discovery
+```
+
+## Connecting services to pods
+
+Once the cluster connection is configured, attach individual services in `services.yaml` to pods to display CPU and memory usage.
+
+```yaml services.yaml
+- Emby:
+    icon: emby.png
+    href: "http://emby.home/"
+    description: Media server
+    namespace: media   # the Kubernetes namespace the app resides in
+    app: emby          # the name of the deployed app
+```
+
+The `app` field creates a label selector matching pods with `app.kubernetes.io/name=<app>`.
+
+### Using `podSelector` for complex deployments
+
+When the simple `app` selector is insufficient, use `podSelector` with any valid Kubernetes field selector:
+
+```yaml services.yaml
+- Element Chat:
+    icon: matrix-light.png
+    href: https://chat.example.com
+    description: Matrix Synapse Powered Chat
+    app: matrix-element
+    namespace: comms
+    podSelector: >-
+      app.kubernetes.io/instance in (
+          matrix-element,
+          matrix-media-repo,
+          matrix-media-repo-postgresql,
+          matrix-synapse
+      )
+```
+
+<Note>
+  A blank string for `podSelector` does not deactivate it — it selects all pods in the namespace. This is useful for capturing aggregate resource usage of a complex application isolated to a single namespace, such as Longhorn.
+</Note>
+
+## Automatic service discovery
+
+Homepage discovers services automatically from annotated Kubernetes resources. All configuration options use the `gethomepage.dev/` annotation prefix.
+
+<Tabs>
+  <Tab title="Ingress">
+    Annotate a standard `networking.k8s.io/v1` Ingress resource. The URL is inferred from the Ingress `spec.rules[].host` field.
+
+    ```yaml ingress.yaml
+    apiVersion: networking.k8s.io/v1
+    kind: Ingress
+    metadata:
+      name: emby
+      annotations:
+        gethomepage.dev/enabled: "true"
+        gethomepage.dev/name: Emby
+        gethomepage.dev/description: Media Server
+        gethomepage.dev/group: Media
+        gethomepage.dev/icon: emby.png
+        gethomepage.dev/widget.type: "emby"
+        gethomepage.dev/widget.url: "https://emby.example.com"
+        gethomepage.dev/widget.headers.X-Auth-Key: "your-secret-here"
+        gethomepage.dev/pod-selector: ""
+        gethomepage.dev/weight: "10"        # optional
+        gethomepage.dev/instance: "public"  # optional
+    spec:
+      rules:
+        - host: emby.example.com
+          http:
+            paths:
+              - backend:
+                  service:
+                    name: emby
+                    port:
+                      number: 8080
+                path: /
+                pathType: Prefix
+    ```
+
+    When the cluster connection is properly configured, this service is automatically discovered and added to your dashboard. The `namespace` and `app` fields are inferred automatically.
+  </Tab>
+  <Tab title="Traefik IngressRoute">
+    Homepage can read Traefik `IngressRoute` custom resources. Because Traefik routing rules are complex, the `gethomepage.dev/href` annotation is **required** — Homepage ignores any IngressRoute that does not have it.
+
+    ```yaml ingressroute.yaml
+    apiVersion: traefik.io/v1alpha1
+    kind: IngressRoute
+    metadata:
+      name: emby
+      annotations:
+        gethomepage.dev/href: "https://emby.example.com"
+        gethomepage.dev/enabled: "true"
+        gethomepage.dev/name: Emby
+        gethomepage.dev/description: Media Server
+        gethomepage.dev/group: Media
+        gethomepage.dev/icon: emby.png
+        gethomepage.dev/app: emby-app       # optional: use if app.kubernetes.io/name != metadata.name
+        gethomepage.dev/widget.type: "emby"
+        gethomepage.dev/widget.url: "https://emby.example.com"
+        gethomepage.dev/pod-selector: ""
+        gethomepage.dev/weight: "10"        # optional
+        gethomepage.dev/instance: "public"  # optional
+    spec:
+      entryPoints:
+        - websecure
+      routes:
+        - kind: Rule
+          match: Host(`emby.example.com`)
+          services:
+            - kind: Service
+              name: emby
+              namespace: emby
+              port: 8080
+              scheme: http
+              strategy: RoundRobin
+              weight: 10
+    ```
+
+    Enable Traefik IngressRoute discovery in `kubernetes.yaml`:
+
+    ```yaml kubernetes.yaml
+    mode: cluster
+    traefik: true
+    ```
+  </Tab>
+  <Tab title="Gateway API">
+    Homepage supports automatic service discovery for Gateway API `HttpRoute` resources. Annotations are identical to the Ingress format.
+
+    Enable Gateway API discovery in `kubernetes.yaml`:
+
+    ```yaml kubernetes.yaml
+    mode: cluster
+    gateway: true
+    ```
+
+    Then annotate your `HttpRoute` resource with the standard `gethomepage.dev/` annotations (same as the Ingress tab above).
+
+    <Note>
+      If you use the unofficial Helm chart, ensure the `ClusterRole` includes the required permissions for `gateway.networking.k8s.io`.
+    </Note>
+  </Tab>
+</Tabs>
+
+### Multiple Homepage instances
+
+Use the `gethomepage.dev/instance` annotation to limit a service to a specific Homepage instance. If no instance is specified, the service appears on all instances.
+
+To show a service on multiple specific instances (but not all), annotate with multiple `instance.<name>` keys:
+
+```yaml
+annotations:
+  gethomepage.dev/instance.public: ""
+  gethomepage.dev/instance.internal: ""
+```
+
+This service appears on the `public` and `internal` instances only.
+
+## Caveats
+
+Discovered services have no rigid ordering and will appear above services defined in `services.yaml`, similar to Docker service discovery.
+
+## Adding extra configuration files via ConfigMap
+
+Some Homepage features require additional config files such as `proxmox.yaml`. When running on Kubernetes, provide these files via a `ConfigMap` mounted at `/app/config`.
+
+<Steps>
+  <Step title="Create the ConfigMap">
+    Define the configuration file contents inside a `ConfigMap`:
+
+    ```yaml configmap.yaml
+    apiVersion: v1
+    kind: ConfigMap
+    metadata:
+      name: homepage
+    data:
+      proxmox.yaml: |
+        pve:
+          url: https://proxmox.host.or.ip:8006
+          token: username@pam!Token ID
+          secret: secret
+    ```
+  </Step>
+  <Step title="Mount the file in the Deployment">
+    Add a `volumeMount` to the Homepage `Deployment` to expose the file at the correct path:
+
+    ```yaml deployment.yaml
+    volumeMounts:
+      - mountPath: /app/config/proxmox.yaml
+        name: homepage-config
+        subPath: proxmox.yaml
+    ```
+  </Step>
+</Steps>

@@ -1,0 +1,64 @@
+---
+title: "Translations"
+description: "How to set your language in Homepage and how to contribute translations via Crowdin."
+---
+
+Homepage is developed in English — all code contributions must be in English. Translations are entirely community-provided. A huge thanks to everyone who has contributed translations so far.
+
+## Setting your language
+
+Set your preferred language in `settings.yaml`:
+
+```yaml
+language: fr
+```
+
+After saving, click the refresh icon in the bottom-right corner of the page to apply the change.
+
+You can also specify a locale variant for widgets such as DateTime — for example `en-AU`, `en-GB`, `zh-Hans`, etc.
+
+<Note>
+  `zh-CN` still works and is automatically mapped to `zh-Hans` for backwards compatibility.
+</Note>
+
+## Supported languages
+
+| Code      | Language                   |
+| --------- | -------------------------- |
+| `ca`      | Catalan                    |
+| `de`      | German                     |
+| `en`      | English                    |
+| `es`      | Spanish                    |
+| `fr`      | French                     |
+| `he`      | Hebrew                     |
+| `hr`      | Croatian                   |
+| `hu`      | Hungarian                  |
+| `it`      | Italian                    |
+| `nb-NO`   | Norwegian Bokmål           |
+| `nl`      | Dutch                      |
+| `pt`      | Portuguese                 |
+| `ru`      | Russian                    |
+| `sv`      | Swedish                    |
+| `vi`      | Vietnamese                 |
+| `zh-Hans` | Chinese (Simplified)       |
+| `zh-Hant` | Chinese (Traditional)      |
+
+## Contributing translations
+
+If you'd like to improve an existing translation or add support for a language you speak, the process is straightforward:
+
+<Steps>
+  <Step title="Create a Crowdin account">
+    Sign up for a free account at [crowdin.com/join](https://crowdin.com/join).
+  </Step>
+  <Step title="Open the Homepage project">
+    Visit the [Homepage project on Crowdin](https://crowdin.com/project/gethomepage) and select the language you want to work on.
+  </Step>
+  <Step title="Start translating">
+    Translate strings directly in the Crowdin editor. Your contributions are reviewed and merged by the project maintainers.
+  </Step>
+</Steps>
+
+## Requesting a new language
+
+If your language isn't listed, [open a new discussion on Crowdin](https://crowdin.com/project/gethomepage/discussions) and the maintainers will add it to the project.

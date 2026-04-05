@@ -1,0 +1,84 @@
+{
+  "projectType": "saas",
+  "projectName": "Homepage",
+  "projectDescription": "A highly customizable self-hosted application dashboard with Docker and Kubernetes integration, service widgets for over 100 apps, and YAML-based configuration.",
+  "theme": "aspen",
+  "primaryColor": "#2e98d1",
+  "lightColor": "#7bc1e7",
+  "darkColor": null,
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "installation/docker",
+              "installation/k8s",
+              "installation/source"
+            ]
+          },
+          {
+            "group": "Configuration",
+            "pages": [
+              "configuration/services",
+              "configuration/bookmarks",
+              "configuration/settings",
+              "configuration/custom-css-js"
+            ]
+          },
+          {
+            "group": "Integrations",
+            "pages": [
+              "integrations/docker",
+              "integrations/kubernetes",
+              "integrations/proxmox"
+            ]
+          },
+          {
+            "group": "Widgets",
+            "pages": [
+              "widgets/info-widgets",
+              "widgets/service-widgets",
+              "widgets/authoring"
+            ]
+          },
+          {
+            "group": "More",
+            "pages": [
+              "more/troubleshooting",
+              "more/translations",
+              "more/contributing"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Over 100 service widget integrations (Sonarr, Radarr, Plex, Jellyfin, etc.)",
+    "Docker automatic service discovery via container labels",
+    "Kubernetes ingress/annotation-based service discovery",
+    "Fully YAML-based configuration (services, bookmarks, settings, widgets)",
+    "Info widgets: weather, system resources, datetime, search bar",
+    "Custom CSS and JavaScript support",
+    "Multi-language (i18n) support with 15+ languages",
+    "Progressive Web App (PWA) support",
+    "Quick Launch search across services and the web",
+    "Tabbed layout support with flexible column/row grid system"
+  ],
+  "publicApiSurface": [
+    "services.yaml — Define service groups and links",
+    "bookmarks.yaml — Define bookmark groups",
+    "settings.yaml — Global application settings",
+    "widgets.yaml — Info widget configuration",
+    "docker.yaml — Docker instance connections",
+    "kubernetes.yaml — Kubernetes cluster connection mode",
+    "Docker labels (homepage.*) — Automatic service discovery",
+    "Kubernetes annotations (gethomepage.dev/*) — Automatic ingress discovery",
+    "Environment variables (HOMEPAGE_VAR_*, HOMEPAGE_FILE_*) — Secret injection",
+    "custom.css / custom.js — Custom styling and scripting"
+  ]
+}

@@ -1,0 +1,295 @@
+---
+title: "Docker Integration"
+description: "Connect Homepage to local or remote Docker instances to display container status, stats, and automatically discover services via labels."
+---
+
+Docker instances are configured in `docker.yaml`. Homepage supports connecting via a Unix socket, TCP (IP:PORT), TLS-authenticated TCP, or a Docker Socket Proxy.
+
+## Connection methods
+
+<Tabs>
+  <Tab title="Socket">
+    Mount the Docker socket directly into the Homepage container. Homepage must run as root for direct socket access.
+
+    Update your `docker-compose.yaml` to mount the socket:
+
+    ```yaml docker-compose.yaml
+    homepage:
+      image: ghcr.io/gethomepage/homepage:latest
+      container_name: homepage
+      volumes:
+        - /path/to/config:/app/config
+        - /var/run/docker.sock:/var/run/docker.sock
+      ports:
+        - 3000:3000
+      restart: unless-stopped
+    ```
+
+    Then configure the instance in `docker.yaml`:
+
+    ```yaml docker.yaml
+    my-docker:
+      socket: /var/run/docker.sock
+    ```
+
+    If you use `docker run`, pass `-v /var/run/docker.sock:/var/run/docker.sock`.
+
+    <Warning>
+      Using the Docker socket directly requires Homepage to run as root.
+    </Warning>
+  </Tab>
+  <Tab title="TCP (IP:PORT)">
+    Connect to a remote Docker host that has been configured to accept API traffic over HTTP.
+
+    ```yaml docker.yaml
+    my-remote-docker:
+      host: 192.168.0.101
+      port: 2375
+    ```
+
+    Make sure your Docker instance has been [configured to accept HTTP API traffic](https://gist.github.com/styblope/dc55e0ad2a9848f2cc3307d4819d819f) before using this method.
+  </Tab>
+  <Tab title="TLS">
+    Docker supports connecting over TLS with client certificate authentication. File paths are relative to the `config` directory (where `docker.yaml` lives).
+
+    ```yaml docker.yaml
+    my-remote-docker:
+      host: 192.168.0.101
+      port: 2375
+      tls:
+        keyFile: tls/key.pem
+        caFile: tls/ca.pem
+        certFile: tls/cert.pem
+    ```
+
+    Refer to the [Docker documentation](https://docs.docker.com/engine/security/protect-access/#use-tls-https-to-protect-the-docker-daemon-socket) for guidance on setting up TLS and generating keys and certificates.
+  </Tab>
+  <Tab title="Socket Proxy">
+    A [Docker Socket Proxy](https://github.com/Tecnativa/docker-socket-proxy) exposes a restricted, read-only API instead of the full Docker socket — the recommended approach for security-conscious setups.
+
+    Add the proxy container alongside Homepage in your `docker-compose.yaml`:
+
+    ```yaml docker-compose.yaml
+    dockerproxy:
+      image: ghcr.io/tecnativa/docker-socket-proxy:latest
+      container_name: dockerproxy
+      environment:
+        - CONTAINERS=1 # Allow access to viewing containers
+        - SERVICES=1   # Allow access to viewing services (necessary when using Docker Swarm)
+        - TASKS=1      # Allow access to viewing tasks (necessary when using Docker Swarm)
+        - POST=0       # Disallow any POST operations (effectively read-only)
+      ports:
+        - 127.0.0.1:2375:2375
+      volumes:
+        - /var/run/docker.sock:/var/run/docker.sock:ro
+      restart: unless-stopped
+
+    homepage:
+      image: ghcr.io/gethomepage/homepage:latest
+      container_name: homepage
+      volumes:
+        - /path/to/config:/app/config
+      ports:
+        - 3000:3000
+      restart: unless-stopped
+    ```
+
+    Then configure `docker.yaml` to point at the proxy:
+
+    ```yaml docker.yaml
+    my-docker:
+      host: dockerproxy
+      port: 2375
+    ```
+
+    If your proxy is served behind a reverse proxy over HTTPS, use `protocol: https`:
+
+    ```yaml docker.yaml
+    my-docker:
+      host: dockerproxy
+      port: 443
+      protocol: https
+    ```
+
+    <Note>
+      `protocol: https` does not require TLS certificates — the reverse proxy handles encryption. Only set this if the target host genuinely serves HTTPS.
+    </Note>
+
+    You can also pass custom `headers`, for example when a reverse proxy requires authentication:
+
+    ```yaml docker.yaml
+    my-docker:
+      host: dockerproxy
+      port: 443
+      protocol: https
+      headers:
+        Authorization: Basic <base64-encoded-credentials>
+    ```
+  </Tab>
+</Tabs>
+
+## Connecting services to containers
+
+Once a Docker instance is configured, attach it to any service entry in `services.yaml` using the `server` and `container` fields. Homepage will display live container status and stats.
+
+```yaml services.yaml
+- Emby:
+    icon: emby.png
+    href: "http://emby.home/"
+    description: Media server
+    server: my-docker      # matches the key in docker.yaml
+    container: emby        # the container name
+```
+
+### Showing container stats
+
+Click the status indicator on a service to view Docker stats. You can also force stats to always display per-service:
+
+```yaml services.yaml
+- Example Service:
+    server: my-docker
+    container: example
+    showStats: true
+```
+
+See [settings](/configuration/settings) for the global `showStats` option.
+
+## Automatic service discovery
+
+Homepage discovers containers automatically when they carry the correct labels — no manual entry in `services.yaml` is needed. All configuration options use dot notation starting with `homepage`.
+
+```yaml docker-compose.yaml
+services:
+  emby:
+    image: lscr.io/linuxserver/emby:latest
+    container_name: emby
+    ports:
+      - 8096:8096
+    restart: unless-stopped
+    labels:
+      - homepage.group=Media
+      - homepage.name=Emby
+      - homepage.icon=emby.png
+      - homepage.href=http://emby.home/
+      - homepage.description=Media server
+```
+
+When the Docker instance is properly configured, this service appears on your dashboard automatically. The `server` and `container` fields are inferred — you do not need to set them.
+
+<Tip>
+  When using Docker Swarm, place labels under `deploy/labels` instead of the top-level `labels` key.
+</Tip>
+
+### Widget labels
+
+Attach a widget to a discovered service using the same dot-notation labels:
+
+```yaml docker-compose.yaml
+labels:
+  - homepage.group=Media
+  - homepage.name=Emby
+  - homepage.icon=emby.png
+  - homepage.href=http://emby.home/
+  - homepage.description=Media server
+  - homepage.widget.type=emby
+  - homepage.widget.url=http://emby.home
+  - homepage.widget.key=yourembyapikeyhere
+  - homepage.widget.fields=["field1","field2"]  # optional
+```
+
+<Note>
+  If you use mapping syntax (`:`) instead of list syntax (`-`) for labels, array values like `fields` must be wrapped in single quotes so they are passed as a string:
+
+  ```yaml
+  labels:
+    homepage.widget.fields: '["field1","field2"]'
+  ```
+</Note>
+
+#### Multiple widgets
+
+Specify more than one widget by incrementing the index:
+
+```yaml docker-compose.yaml
+labels:
+  - homepage.widgets[0].type=emby
+  - homepage.widgets[0].url=http://emby.home
+  - homepage.widgets[0].key=yourembyapikeyhere
+  - homepage.widgets[1].type=uptimekuma
+  - homepage.widgets[1].url=http://uptimekuma.home
+  - homepage.widgets[1].slug=youreventslughere
+```
+
+#### Custom HTTP headers on widget requests
+
+Pass custom headers using dot notation:
+
+```yaml docker-compose.yaml
+labels:
+  - homepage.widget.headers.X-Auth-Key=secret
+  # or, with multiple widgets:
+  - homepage.widgets[0].headers.X-Auth-Key=secret
+```
+
+#### Array-style fields (e.g. CustomAPI widget)
+
+```yaml docker-compose.yaml
+labels:
+  - homepage.widget.type=customapi
+  - homepage.widget.url=http://argus.service/api/v1/service/summary/emby
+  - homepage.widget.mappings[0].label=Deployed Version
+  - homepage.widget.mappings[0].field.status=deployed_version
+  - homepage.widget.mappings[1].label=Latest Version
+  - homepage.widget.mappings[1].field.status=latest_version
+```
+
+## Docker Swarm
+
+Homepage supports Docker Swarm. Services are specified with the same `server` and `container` notation. Enable Swarm mode in `docker.yaml`:
+
+```yaml docker.yaml
+my-docker:
+  socket: /var/run/docker.sock
+  swarm: true
+```
+
+For automatic service discovery to find all services, Homepage must run on a manager node. Enforce this with placement constraints in your stack YAML:
+
+```yaml stack.yaml
+deploy:
+  placement:
+    constraints:
+      - node.role == manager
+```
+
+In Swarm mode, use service labels (under `deploy`) rather than container labels:
+
+```yaml stack.yaml
+deploy:
+  labels:
+    - homepage.icon=foobar
+```
+
+## Multiple Homepage instances
+
+If you run multiple Homepage instances, set `instanceName` in `settings.yaml` and use `homepage.instance.{{instanceName}}` in labels to target specific instances:
+
+```yaml docker-compose.yaml
+labels:
+  - homepage.group=Media
+  - homepage.name=Emby
+  - homepage.icon=emby.png
+  - homepage.instance.internal.href=http://emby.lan/
+  - homepage.instance.public.href=https://emby.mydomain.com/
+  - homepage.description=Media server
+```
+
+Labels without an `instance` qualifier are visible on all instances.
+
+## Ordering discovered services
+
+Discovered services support an optional `weight` label to control sort order:
+
+- Default weight for discovered services is `0`
+- Default weight for manually configured services is `(index + 1) * 100`
+- Services with equal weight are sorted alphabetically by name

@@ -1,0 +1,547 @@
+---
+title: "Settings"
+description: "Configure application-level options in settings.yaml."
+---
+
+The `settings.yaml` file controls application-level options for Homepage. After making changes, click the refresh icon in the bottom right of the page to regenerate the static HTML.
+
+<AccordionGroup>
+
+  <Accordion title="Title and description">
+    Set the page title and description displayed in the browser and PWA manifest.
+
+    ```yaml
+    title: My Awesome Homepage
+    description: A description of my awesome homepage
+    ```
+  </Accordion>
+
+  <Accordion title="Start URL">
+    Customize the `start_url` used for installable (PWA) apps. Defaults to `/`.
+
+    ```yaml
+    startUrl: https://custom.url
+    ```
+  </Accordion>
+
+  <Accordion title="Background image">
+    <Warning>
+    Restart the container any time you add new images. Do not create a bind mount to the entire `/app/public/` directory.
+    </Warning>
+
+    Set a background image using a full URL or a local path relative to `/app/public/images`:
+
+    ```yaml
+    background: https://images.unsplash.com/photo-1502790671504-542ad42d5189?auto=format&fit=crop&w=2560&q=80
+    ```
+
+    Or mount a local images directory in Docker Compose and reference it:
+
+    ```yaml
+    # docker-compose.yml
+    volumes:
+      - /my/homepage/images:/app/public/images
+    ```
+
+    ```yaml
+    # settings.yaml
+    background: /images/background.png
+    ```
+
+    **Filters**
+
+    Apply blur, saturation, brightness, and opacity over the background image. All values use Tailwind CSS classes. You do not need to specify all options.
+
+    ```yaml
+    background:
+      image: /images/background.png
+      blur: sm       # sm, "", md, xl — see Tailwind backdrop-blur
+      saturate: 50   # 0, 50, 100 — see Tailwind backdrop-saturate
+      brightness: 50 # 0, 50, 75 — see Tailwind backdrop-brightness
+      opacity: 50    # 0-100
+    ```
+
+    **Card blur**
+
+    Apply a blur filter to service and bookmark cards. This option is incompatible with the background blur, saturate, and brightness filters.
+
+    ```yaml
+    cardBlur: xs # xs, md, etc.
+    ```
+  </Accordion>
+
+  <Accordion title="Favicon">
+    Set a custom favicon using a full URL or a local path relative to `/app/public`. See [Background image](#background-image) for details on providing local files.
+
+    ```yaml
+    favicon: https://www.google.com/favicon.ico
+    ```
+  </Accordion>
+
+  <Accordion title="Theme">
+    Fix the theme and disable the theme switcher:
+
+    ```yaml
+    theme: dark # or light
+    ```
+  </Accordion>
+
+  <Accordion title="Color palette">
+    Fix the color palette and disable the palette switcher:
+
+    ```yaml
+    color: slate
+    ```
+
+    Supported values: `slate`, `gray`, `zinc`, `neutral`, `stone`, `amber`, `yellow`, `lime`, `green`, `emerald`, `teal`, `cyan`, `sky`, `blue`, `indigo`, `violet`, `purple`, `fuchsia`, `pink`, `rose`, `red`, `white`.
+  </Accordion>
+
+  <Accordion title="Block highlight levels">
+    Override the default Tailwind classes applied when a widget highlight rule resolves to `good`, `warn`, or `danger`. Any unspecified level falls back to the built-in defaults.
+
+    ```yaml
+    blockHighlights:
+      levels:
+        good: "bg-emerald-500/40 text-emerald-950 dark:bg-emerald-900/60 dark:text-emerald-400"
+        warn: "bg-amber-300/30 text-amber-900 dark:bg-amber-900/30 dark:text-amber-200"
+        danger: "bg-rose-700/45 text-rose-200 dark:bg-rose-950/70 dark:text-rose-400"
+    ```
+  </Accordion>
+
+  <Accordion title="Progressive Web App (PWA)">
+    Homepage has built-in PWA support. Several settings are derived automatically:
+
+    - `name` and `short_name` — equal to the `title` setting
+    - `theme_color` and `background_color` — derived from `color` and `theme`
+    - `display` — always `standalone`
+    - `start_url` — equal to `startUrl`
+
+    **App icons**
+
+    Set custom icons for the installed app. Accepts full URLs or local paths relative to `/app/public`.
+
+    ```yaml
+    pwa:
+      icons:
+        - src: https://developer.mozilla.org/favicon-192x192.png
+          type: image/png
+          sizes: 192x192
+        - src: https://developer.mozilla.org/favicon-512x512.png
+          type: image/png
+          sizes: 512x512
+    ```
+
+    **Shortcuts**
+
+    Define shortcuts to specific tabs that appear when Homepage is opened as an installed app.
+
+    ```yaml
+    pwa:
+      shortcuts:
+        - name: First
+          url: "/#first"
+        - name: Second
+          url: "/#second"
+        - name: Third
+          url: "/#third"
+    ```
+  </Accordion>
+
+  <Accordion title="Layout">
+    Configure how service and bookmark groups are displayed. Groups can use `column` (default) or `row` style.
+
+    ```yaml
+    layout:
+      Media:
+        style: row
+        columns: 4
+    ```
+
+    **Icons-only layout**
+
+    Show only icons for a bookmark group:
+
+    ```yaml
+    layout:
+      Entertainment:
+        iconsOnly: true
+    ```
+
+    Or enable it globally for all bookmark groups:
+
+    ```yaml
+    bookmarksStyle: icons
+    ```
+
+    **Sorting**
+
+    Groups sort based on the order defined in the `layout` block. Service and bookmark groups can be mixed, but should use different names. Using the same name for a service and bookmark group can cause unexpected behavior.
+
+    ```yaml
+    layout:
+      - Auto-Discovered1:
+      - Configured1:
+      - Configured2:
+      - Auto-Discovered2:
+      - Configured3:
+          style: row
+          columns: 3
+    ```
+
+    **Nested groups**
+
+    Apply layout settings to nested service groups by nesting them inside the parent group:
+
+    ```yaml
+    layout:
+      Group A:
+        style: row
+        columns: 4
+      Group C:
+        style: row
+        columns: 2
+        Nested Group A:
+          style: row
+          columns: 2
+        Nested Group B:
+          style: row
+          columns: 2
+    ```
+
+    **Headers**
+
+    Hide the header for a layout section:
+
+    ```yaml
+    layout:
+      Section A:
+        header: false
+      Section B:
+        style: row
+        columns: 3
+        header: false
+    ```
+
+    **Category icons**
+
+    Add an icon to a group in the layout, using the same options as [service icons](/configuration/services#icons):
+
+    ```yaml
+    layout:
+      Home Management & Info:
+        icon: home-assistant.png
+      Server Tools:
+        icon: https://cdn-icons-png.flaticon.com/512/252/252035.png
+    ```
+
+    **Icon style**
+
+    The default style for prefixed icons (e.g. `mdi-`, `si-`) is a gradient. Set `iconStyle: theme` to match your current theme instead:
+
+    ```yaml
+    iconStyle: theme # optional, defaults to gradient
+    ```
+
+    **Tabs**
+
+    Create a tabbed view by setting a `tab` field on at least one layout group. Tabs sort based on their order in `layout`. Groups without a `tab` appear on all tabs. Access any tab directly by appending `#GroupName` (lowercase, URI-encoded) to the Homepage URL.
+
+    ```yaml
+    layout:
+      Bookmark Group on First Tab:
+        tab: First
+
+      First Service Group:
+        tab: First
+        style: row
+        columns: 4
+
+      Second Service Group:
+        tab: Second
+        columns: 4
+
+      Third Service Group:
+        tab: Third
+        style: row
+
+      Service Group on every Tab:
+        style: row
+        columns: 4
+    ```
+
+    **Full width**
+
+    Make Homepage use the full window width:
+
+    ```yaml
+    fullWidth: true
+    ```
+
+    **Maximum group columns**
+
+    Set the maximum number of columns for groups on larger screens (applies only to groups with `style: columns`). Default is 4 for services and 6 for bookmarks. Minimum value for this setting is 5.
+
+    ```yaml
+    maxGroupColumns: 8 # max 8
+    ```
+
+    Set a separate maximum for bookmark groups:
+
+    ```yaml
+    maxBookmarkGroupColumns: 6 # default 6, max 8
+    ```
+
+    **Collapsible sections**
+
+    Disable collapsible groups entirely:
+
+    ```yaml
+    disableCollapse: true
+    ```
+
+    Collapse all groups by default:
+
+    ```yaml
+    groupsInitiallyCollapsed: true
+    ```
+
+    Or collapse a specific group initially (overrides the global setting):
+
+    ```yaml
+    layout:
+      Section A:
+        initiallyCollapsed: true
+    ```
+
+    **Equal height cards**
+
+    Make all cards in a row the same height.
+
+    Global setting:
+
+    ```yaml
+    useEqualHeights: true
+    ```
+
+    Per layout group (overrides the global setting):
+
+    ```yaml
+    layout:
+      Group Name:
+        useEqualHeights: true
+    ```
+  </Accordion>
+
+  <Accordion title="Header style">
+    Choose from four header styles:
+
+    <CodeGroup>
+
+    ```yaml Underlined (default)
+    headerStyle: underlined
+    ```
+
+    ```yaml Boxed
+    headerStyle: boxed
+    ```
+
+    ```yaml Clean
+    headerStyle: clean
+    ```
+
+    ```yaml Boxed widgets
+    headerStyle: boxedWidgets
+    ```
+
+    </CodeGroup>
+  </Accordion>
+
+  <Accordion title="Base URL">
+    Set the document base URL for proxy configurations that require it. Must be a full, absolute URL.
+
+    ```yaml
+    base: http://host.local/homepage
+    ```
+  </Accordion>
+
+  <Accordion title="Language">
+    Set the display language:
+
+    ```yaml
+    language: fr
+    ```
+
+    Supported languages: `ca`, `de`, `en`, `es`, `fr`, `he`, `hr`, `hu`, `it`, `nb-NO`, `nl`, `pt`, `ru`, `sv`, `vi`, `zh-Hans` (Simplified), `zh-Hant` (Traditional).
+
+    `zh-CN` is automatically mapped to `zh-Hans` for backwards compatibility. You can also specify locale variants such as `en-AU` or `en-GB` for widgets like DateTime.
+  </Accordion>
+
+  <Accordion title="Link target">
+    Change the default link behavior for all services and bookmarks:
+
+    ```yaml
+    target: _blank # _blank, _self, or _top
+    ```
+
+    - `_blank` — open in a new tab
+    - `_self` — open in the same tab
+    - `_top` — open in a new window
+
+    Override this for a specific service in `services.yaml`:
+
+    ```yaml
+    - Example Service:
+        href: https://example.com/
+        target: _self
+    ```
+
+    The per-service setting takes precedence over the global setting.
+  </Accordion>
+
+  <Accordion title="Providers">
+    Define shared API provider credentials that can be referenced across widgets.
+
+    ```yaml
+    providers:
+      openweathermap: openweathermapapikey
+      finnhub: yourfinnhubapikeyhere
+      longhorn:
+        url: https://longhorn.example.com
+        username: admin
+        password: LonghornPassword
+    ```
+
+    Use `provider` instead of `apiKey` in your widget configuration:
+
+    ```yaml
+    - openweathermap:
+        latitude: 50.449684
+        longitude: 30.525026
+        provider: openweathermap
+    ```
+  </Accordion>
+
+  <Accordion title="Quick Launch">
+    Quick Launch lets you search services, perform web searches, or open a URL directly from the homepage. Start typing while on the page (as long as the search widget does not have focus) to activate it.
+
+    ```yaml
+    quicklaunch:
+      searchDescriptions: true   # include descriptions in search results
+      hideInternetSearch: true   # disable web search option
+      showSearchSuggestions: true
+      hideVisitURL: true         # disable URL detection
+      provider: google           # google, duckduckgo, bing, baidu, brave, or custom
+    ```
+
+    For a custom search provider:
+
+    ```yaml
+    quicklaunch:
+      provider: custom
+      url: https://www.ecosia.org/search?q=
+      target: _blank
+      suggestionUrl: https://ac.ecosia.org/autocomplete?type=list&q=
+    ```
+
+    The `mobileButtonPosition` option enables a floating quick launch button on mobile. Options: `top-left`, `top-right`, `bottom-left`, `bottom-right`. Disabled by default.
+  </Accordion>
+
+  <Accordion title="Version and update checking">
+    Hide the version number displayed at the bottom of the page:
+
+    ```yaml
+    hideVersion: true
+    ```
+
+    Disable checking for new versions from GitHub (enabled by default):
+
+    ```yaml
+    disableUpdateCheck: true
+    ```
+  </Accordion>
+
+  <Accordion title="Log path">
+    By default, logs are written to a `logs` subdirectory of the config folder. Customize the path:
+
+    ```yaml
+    logpath: /logfile/path
+    ```
+
+    Logs are sent to both `stdout` and a file by default. Change this with the `LOG_TARGETS` environment variable: `both` (default), `stdout`, or `file`.
+  </Accordion>
+
+  <Accordion title="Show container stats">
+    Expand Docker or Proxmox container stats for all services by default:
+
+    ```yaml
+    showStats: true
+    ```
+
+    Override per service in `services.yaml`:
+
+    ```yaml
+    - Example Service:
+        showStats: true
+    ```
+
+    Per-service settings take precedence.
+  </Accordion>
+
+  <Accordion title="Status style">
+    Choose how Docker/Kubernetes status, site monitor, and ping indicators are displayed:
+
+    - Default (no value) — shows response time in ms and container status text
+    - `dot` — shows a green dot for healthy/successful status
+    - `basic` — shows `UP` or `DOWN`
+
+    ```yaml
+    statusStyle: "dot"
+    ```
+
+    Override per service in `services.yaml`:
+
+    ```yaml
+    - Example Service:
+        statusStyle: 'dot'
+    ```
+
+    Per-service settings take precedence.
+  </Accordion>
+
+  <Accordion title="Instance name">
+    Set an instance name used by automatic Docker service discovery to differentiate between multiple Homepage instances:
+
+    ```yaml
+    instanceName: public
+    ```
+  </Accordion>
+
+  <Accordion title="Hide widget errors">
+    Hide visible API error messages globally:
+
+    ```yaml
+    hideErrors: true
+    ```
+
+    Or hide errors for a specific service widget in `services.yaml`:
+
+    ```yaml
+    - Example Service:
+        widget:
+          hideErrors: true
+    ```
+
+    If either value is `true`, the error message is hidden.
+  </Accordion>
+
+  <Accordion title="Disable search engine indexing">
+    Prevent search engines from indexing your Homepage instance:
+
+    ```yaml
+    disableIndexing: true
+    ```
+
+    When enabled, this sets `Disallow: *` in `robots.txt` and adds a `<meta name="robots" content="noindex, nofollow">` tag to all pages. Disabled by default.
+  </Accordion>
+
+</AccordionGroup>

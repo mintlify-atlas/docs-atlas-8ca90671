@@ -1,0 +1,205 @@
+---
+title: "Authoring Widgets"
+description: "Build your own service widget for Homepage using the standard widget architecture."
+---
+
+Homepage widgets are React components that fetch data through a server-side proxy and display it in a uniform block format. This guide covers setting up a dev environment and creating a new service widget.
+
+<Note>
+  New widgets must target a GitHub feature request discussion with at least **20 up-votes**. Widgets for very new projects (under ~1 year) or those with low community reach may be declined. See the [Contributing guide](/more/contributing) for full guidelines.
+</Note>
+
+## Development setup
+
+<Steps>
+  <Step title="Clone the repository">
+    ```bash
+    git clone https://github.com/gethomepage/homepage.git
+    cd homepage
+    ```
+  </Step>
+  <Step title="Install dependencies">
+    Homepage uses [pnpm](https://pnpm.io/):
+
+    ```bash
+    pnpm install
+    ```
+  </Step>
+  <Step title="Start the dev server">
+    ```bash
+    pnpm dev
+    ```
+
+    Open [http://localhost:3000](http://localhost:3000). The server watches for changes and reloads automatically.
+  </Step>
+  <Step title="Lint and test">
+    ```bash
+    pnpm lint
+    pnpm test
+    ```
+  </Step>
+</Steps>
+
+---
+
+## Widget file structure
+
+Each widget lives in its own directory under `src/widgets/<widget-name>/`:
+
+```
+src/widgets/sonarr/
+├── widget.js          # Widget metadata, API endpoint mappings
+├── component.jsx      # React component — renders the blocks
+├── proxy.js           # Optional — custom server-side proxy logic
+└── component.test.jsx # Component tests
+```
+
+Register the widget by adding it to `src/widgets/index.js`.
+
+---
+
+## Widget metadata (`widget.js`)
+
+`widget.js` defines the widget's configuration schema and maps API endpoints to field names.
+
+```js src/widgets/sonarr/widget.js
+import genericProxyHandler from "utils/proxy/handlers/generic";
+
+const widget = {
+  api: "{url}/api/v3/{endpoint}?apikey={key}",
+  proxyHandler: genericProxyHandler,
+  endpoints: {
+    wanted: { path: "wanted/missing", validate: ["records"] },
+    queue: { path: "queue", validate: ["records"] },
+    series: { path: "series", validate: [] },
+  },
+};
+
+export default widget;
+```
+
+---
+
+## React component (`component.jsx`)
+
+The component fetches data via the `useWidgetAPI` hook and renders results using the `Block` component.
+
+```jsx src/widgets/sonarr/component.jsx
+import { useTranslation } from "next-i18next";
+import Block from "components/services/widgets/block";
+import Container from "components/services/widgets/container";
+import { useWidgetAPI } from "utils/proxy/api";
+
+export default function Component({ service }) {
+  const { t } = useTranslation();
+  const { widget } = service;
+
+  const { data: wantedData, error: wantedError } = useWidgetAPI(widget, "wanted");
+  const { data: seriesData, error: seriesError } = useWidgetAPI(widget, "series");
+
+  if (wantedError || seriesError) {
+    return <Container service={service} error={wantedError ?? seriesError} />;
+  }
+
+  if (!wantedData || !seriesData) {
+    return (
+      <Container service={service}>
+        <Block label="sonarr.wanted" />
+        <Block label="sonarr.series" />
+      </Container>
+    );
+  }
+
+  return (
+    <Container service={service}>
+      <Block label="sonarr.wanted" value={wantedData.totalRecords} />
+      <Block label="sonarr.series" value={seriesData.length} />
+    </Container>
+  );
+}
+```
+
+**Rules for components:**
+- Maximum one row of blocks, no more than 4 blocks wide
+- Always render a loading state (empty `<Block>` without value)
+- Always render an error state using `<Container error={...} />`
+- Widgets are read-only — never make write API calls
+
+---
+
+## Custom proxy (`proxy.js`)
+
+Most widgets use `genericProxyHandler` and don't need a custom proxy. If your API requires special authentication or request manipulation, create `proxy.js`:
+
+```js src/widgets/mywidget/proxy.js
+import { httpProxy } from "utils/proxy/http";
+import { formatApiCall } from "utils/proxy/api-helpers";
+import getServiceWidget from "utils/config/service-helpers";
+import createLogger from "utils/logger";
+
+const logger = createLogger("mywidgetProxyHandler");
+
+export default async function mywidgetProxyHandler(req, res) {
+  const { index } = req.query;
+  const widget = await getServiceWidget(index);
+
+  const [status, contentType, data] = await httpProxy(
+    formatApiCall(widget.api, { ...widget, endpoint: "status" }),
+    { headers: { Authorization: `Bearer ${widget.key}` } }
+  );
+
+  if (status !== 200) {
+    logger.error("Error getting data from mywidget", { status, data });
+    return res.status(status).end(data);
+  }
+
+  return res.json(JSON.parse(data.toString()));
+}
+```
+
+---
+
+## Translations
+
+Add translation keys in `public/locales/en/common.json` under your widget name:
+
+```json
+{
+  "mywidget": {
+    "status": "Status",
+    "active": "Active",
+    "total": "Total"
+  }
+}
+```
+
+Use `t("mywidget.status")` in your component.
+
+---
+
+## Testing
+
+Homepage uses [Vitest](https://vitest.dev/). Place test files next to the component they test.
+
+```jsx src/widgets/mywidget/component.test.jsx
+import { render, screen } from "@testing-library/react";
+import { describe, it, expect, vi } from "vitest";
+import Component from "./component";
+
+// Mock useWidgetAPI
+vi.mock("utils/proxy/api", () => ({
+  useWidgetAPI: vi.fn(),
+}));
+```
+
+Include tests for:
+- **Loading state** — renders placeholder blocks while data is undefined
+- **Error state** — renders error container when API returns an error
+- **Happy path** — renders correct values with mock API data
+
+Run tests:
+
+```bash
+pnpm test
+pnpm test:coverage
+```

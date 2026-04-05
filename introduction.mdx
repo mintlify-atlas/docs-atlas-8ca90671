@@ -1,0 +1,71 @@
+---
+title: Introduction
+description: A highly customizable self-hosted application dashboard with Docker and Kubernetes integration, service widgets for over 100 apps, and YAML-based configuration.
+---
+
+Homepage is a modern, fast, and fully static application dashboard for self-hosted services. Configure it with simple YAML files, connect it to Docker or Kubernetes for automatic service discovery, and monitor over 100 services through built-in widgets — all without writing a single line of code.
+
+<CardGroup cols={2}>
+  <Card title="Install with Docker" icon="docker" href="/installation/docker">
+    Get up and running in minutes using Docker Compose
+  </Card>
+  <Card title="Install on Kubernetes" icon="dharmachakra" href="/installation/k8s">
+    Deploy Homepage in your Kubernetes cluster
+  </Card>
+  <Card title="Configure Services" icon="list" href="/configuration/services">
+    Add your self-hosted services with icons and links
+  </Card>
+  <Card title="Service Widgets" icon="chart-bar" href="/widgets/service-widgets">
+    Connect live data from 100+ supported services
+  </Card>
+</CardGroup>
+
+## What is Homepage?
+
+Homepage gives you a single, beautiful dashboard for all your self-hosted applications. It pulls live status and statistics directly from each service's API — so you always know what's running, what's down, and what needs attention.
+
+**Key capabilities:**
+
+- **100+ service widgets** — Sonarr, Radarr, Plex, Jellyfin, Pi-hole, Uptime Kuma, and many more
+- **Docker integration** — Auto-discover services via container labels; view CPU, memory, and network stats
+- **Kubernetes integration** — Service discovery via Ingress annotations or Gateway API
+- **Info widgets** — Weather, system resources, datetime, search bar displayed at the top of your dashboard
+- **Flexible layouts** — Column and row grids, tabbed views, collapsible sections
+- **YAML configuration** — All settings in readable, version-controllable config files
+- **Quick Launch** — Search your services and the web from anywhere on the dashboard
+- **PWA support** — Install as a home screen app on any device
+- **15+ languages** — Full internationalization support
+
+## How it works
+
+<Steps>
+  <Step title="Deploy Homepage">
+    Run Homepage as a Docker container or in Kubernetes. Mount a config directory and set your allowed hosts.
+  </Step>
+  <Step title="Add your services">
+    Edit `services.yaml` to add links to your self-hosted apps. Give each service an icon, description, and URL.
+  </Step>
+  <Step title="Connect widgets">
+    Attach a widget to any service to pull live data — episode counts, download queues, container stats, and more.
+  </Step>
+  <Step title="Customize the layout">
+    Use `settings.yaml` to configure themes, layouts, tabs, and background images. Add bookmarks and info widgets.
+  </Step>
+</Steps>
+
+## Explore the docs
+
+<CardGroup cols={2}>
+  <Card title="Configuration" icon="gear" href="/configuration/services">
+    Learn how to configure services, bookmarks, settings, and custom CSS/JS
+  </Card>
+  <Card title="Docker integration" icon="docker" href="/integrations/docker">
+    Auto-discover containers and connect to remote Docker hosts
+  </Card>
+  <Card title="Kubernetes integration" icon="dharmachakra" href="/integrations/kubernetes">
+    Discover services via Ingress and Gateway API annotations
+  </Card>
+  <Card title="Info widgets" icon="circle-info" href="/widgets/info-widgets">
+    Add weather, system resources, datetime, and search to your dashboard
+  </Card>
+</CardGroup>

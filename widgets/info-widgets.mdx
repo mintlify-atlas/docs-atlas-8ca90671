@@ -1,0 +1,364 @@
+---
+title: "Info Widgets"
+description: "System and environment widgets displayed at the top of your Homepage dashboard."
+---
+
+Info widgets appear in the top bar of your dashboard and are configured in the `widgets.yaml` file. They display at-a-glance information about your system, weather, and more.
+
+```yaml widgets.yaml
+- resources:
+    cpu: true
+    memory: true
+
+- search:
+    provider: duckduckgo
+    target: _blank
+
+- datetime:
+    text_size: xl
+    format:
+      timeStyle: short
+```
+
+<Note>
+Info widgets render in the order they are listed in `widgets.yaml`. Weather, search, and datetime widgets align to the right side of the screen.
+</Note>
+
+You can add a link to any info widget (such as logo or greeting) using `href`:
+
+```yaml
+- logo:
+    href: https://example.com
+    target: _blank
+```
+
+---
+
+<AccordionGroup>
+  <Accordion title="Resources">
+    Shows CPU, memory, disk, and network statistics for the host running Homepage.
+
+    ```yaml
+    - resources:
+        cpu: true
+        memory: true
+        disk: /disk/mount/path
+        cputemp: true
+        tempmin: 0       # optional, minimum cpu temp
+        tempmax: 100     # optional, maximum cpu temp
+        uptime: true
+        units: imperial  # imperial or metric (for cpu temp)
+        refresh: 3000    # optional, in ms
+        diskUnits: bytes # bytes (default) or bbytes
+        network: true    # true uses 'default', or specify interface name e.g. eno1
+    ```
+
+    Group resources under named labels:
+
+    ```yaml
+    - resources:
+        label: System
+        cpu: true
+        memory: true
+
+    - resources:
+        label: Storage
+        disk:
+          - /mnt/storage
+          - /mnt/backup
+    ```
+
+    Enable expanded view for detailed disk information:
+
+    ```yaml
+    - resources:
+        label: Array Disks
+        expanded: true
+        disk:
+          - /disk1
+          - /disk2
+    ```
+
+    <Note>
+      CPU and memory stats reflect the container's usage. To monitor host-level stats, use the [Glances widget](/widgets/service-widgets) instead.
+    </Note>
+
+    <Warning>
+      CPU temperature is not compatible with all setups and may not report values depending on your hardware.
+    </Warning>
+
+    To monitor a named host network interface (e.g. `eno1`), mount host `/sys` read-only in Docker:
+
+    ```yaml
+    volumes:
+      - /sys:/sys:ro
+    ```
+  </Accordion>
+
+  <Accordion title="Date & Time">
+    Displays the current date and/or time, fully configurable using [Intl.DateTimeFormat](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl/DateTimeFormat/DateTimeFormat).
+
+    Valid text sizes: `4xl`, `3xl`, `2xl`, `xl`, `md`, `sm`, `xs`.
+
+    ```yaml
+    - datetime:
+        text_size: xl
+        format:
+          timeStyle: short
+    ```
+
+    Common format examples:
+
+    ```yaml
+    # 13:37
+    - datetime:
+        format:
+          timeStyle: short
+          hourCycle: h23
+
+    # 1:37 PM
+    - datetime:
+        format:
+          timeStyle: short
+          hour12: true
+
+    # 1/23/22, 1:37 PM
+    - datetime:
+        format:
+          dateStyle: short
+          timeStyle: short
+          hour12: true
+
+    # 4 januari 2023 om 13:51:25 PST
+    - datetime:
+        locale: nl
+        format:
+          dateStyle: long
+          timeStyle: long
+    ```
+  </Accordion>
+
+  <Accordion title="Search">
+    Adds a search bar to the top of your dashboard. Supports Google, DuckDuckGo, Bing, Baidu, Brave, or any custom provider.
+
+    ```yaml
+    - search:
+        provider: google  # google, duckduckgo, bing, baidu, brave or custom
+        focus: true       # optional, auto-focus on page load
+        showSearchSuggestions: true
+        target: _blank    # _self, _blank, _parent or _top
+    ```
+
+    Custom search provider:
+
+    ```yaml
+    - search:
+        provider: custom
+        url: https://www.ecosia.org/search?q=
+        target: _blank
+        suggestionUrl: https://ac.ecosia.org/autocomplete?type=list&q=
+        showSearchSuggestions: true
+    ```
+
+    Multiple providers (shown as a dropdown):
+
+    ```yaml
+    - search:
+        provider: [brave, google, duckduckgo]
+    ```
+  </Accordion>
+
+  <Accordion title="OpenWeatherMap">
+    Shows current weather conditions. Requires an [OpenWeatherMap API key](https://home.openweathermap.org/subscriptions/unauth_subscribe/onecall_30/base) (free tier).
+
+    ```yaml
+    - openweathermap:
+        label: Kyiv           # optional
+        latitude: 50.449684
+        longitude: 30.525026
+        units: metric         # metric or imperial
+        provider: openweathermap
+        apiKey: youropenweathermapkey
+        cache: 5              # minutes to cache API responses
+        format:               # optional, Intl.NumberFormat options
+          maximumFractionDigits: 1
+    ```
+
+    <Tip>
+      Omit `latitude` and `longitude` to use your browser's current location (requires HTTPS).
+    </Tip>
+
+    You can store the API key in `settings.yaml` under `providers` and reference it with `provider: openweathermap` instead of embedding the key directly.
+  </Accordion>
+
+  <Accordion title="Open-Meteo">
+    Homepage's recommended weather widget. No API key or registration required.
+
+    ```yaml
+    - openmeteo:
+        label: Kyiv           # optional
+        latitude: 50.449684
+        longitude: 30.525026
+        timezone: Europe/Kiev # optional
+        units: metric         # metric or imperial
+        cache: 5              # minutes to cache API responses
+        format:
+          maximumFractionDigits: 1
+    ```
+
+    <Tip>
+      Omit `latitude` and `longitude` to use your browser's current location (requires HTTPS).
+    </Tip>
+  </Accordion>
+
+  <Accordion title="Greeting">
+    Displays a simple text message. Useful for a custom welcome message.
+
+    Valid text sizes: `4xl`, `3xl`, `2xl`, `xl`, `md`, `sm`, `xs`.
+
+    ```yaml
+    - greeting:
+        text_size: xl
+        text: Welcome to my dashboard
+    ```
+  </Accordion>
+
+  <Accordion title="Logo">
+    Displays the Homepage logo, or a custom icon.
+
+    ```yaml
+    - logo:
+        icon: https://example.com/my-logo.png  # optional
+    ```
+
+    You can use the same icon formats as service icons — Dashboard Icons names, `mdi-`, `si-`, `sh-` prefixes, or a URL.
+  </Accordion>
+
+  <Accordion title="Kubernetes">
+    Displays CPU and memory usage for your Kubernetes cluster and individual nodes. Requires the [Kubernetes integration](/integrations/kubernetes) to be configured.
+
+    ```yaml
+    - kubernetes:
+        cluster:
+          show: true
+          cpu: true
+          memory: true
+          showLabel: true
+          label: "cluster"
+        nodes:
+          show: true
+          cpu: true
+          memory: true
+          showLabel: true
+    ```
+  </Accordion>
+
+  <Accordion title="Glances">
+    Monitors resources (CPU, memory, storage, temperature, uptime) of the host or any remote machine running Glances in web server mode. Designed to match the Resources widget layout.
+
+    You can have multiple Glances instances by adding multiple blocks.
+
+    ```yaml
+    - glances:
+        url: http://host.or.ip:port
+        username: user   # optional, if auth is enabled in Glances
+        password: pass   # optional, if auth is enabled in Glances
+        version: 4       # required only for Glances v4+, defaults to 3
+        cpu: true        # optional, enabled by default
+        mem: true        # optional, enabled by default
+        cputemp: true    # disabled by default, requires a separate API call
+        unit: imperial   # optional for temp, default is metric
+        uptime: true     # disabled by default
+        disk: /          # disabled by default, use mount point in Glances
+        diskUnits: bytes # bytes (default) or bbytes
+        expanded: true   # show the expanded view
+        label: MyMachine # optional
+    ```
+
+    Multiple disks:
+
+    ```yaml
+    disk:
+      - /
+      - /boot
+    ```
+
+    <Note>
+      Glances must be running in [web server mode](https://glances.readthedocs.io/en/latest/quickstart.html#web-server-mode) for the API to be available.
+    </Note>
+  </Accordion>
+
+  <Accordion title="Stocks">
+    Displays stock market data (current price and daily change) for up to 8 symbols. Powered by [Finnhub](https://finnhub.io) (free API key required).
+
+    First, add your Finnhub API key to `settings.yaml`:
+
+    ```yaml settings.yaml
+    providers:
+      finnhub: yourfinnhubapikeyhere
+    ```
+
+    Then configure the widget in `widgets.yaml`:
+
+    ```yaml widgets.yaml
+    - stocks:
+        provider: finnhub
+        color: true   # optional, defaults to true
+        cache: 1      # optional, caches results for 1 minute by default
+        watchlist:
+          - GME
+          - NVDA
+          - AMD
+          - MSFT
+          - AAPL
+    ```
+  </Accordion>
+
+  <Accordion title="Longhorn">
+    Pulls storage utilization metrics from the [Longhorn](https://longhorn.io) distributed block storage on Kubernetes. Metrics match what you see on the Longhorn dashboard.
+
+    Configure the Longhorn URL and credentials in the `providers` section of `settings.yaml`:
+
+    ```yaml settings.yaml
+    providers:
+      longhorn:
+        url: https://longhorn.example.com
+        username: longhorn-username   # optional
+        password: your-secret         # optional
+    ```
+
+    Then add the widget to `widgets.yaml`:
+
+    ```yaml widgets.yaml
+    - longhorn:
+        expanded: true  # show the expanded view
+        total: true     # show aggregate values
+        labels: true    # show node names as labels
+        nodes: true     # show individual nodes
+        include:        # optional: limit to specific nodes
+          - node1
+          - node2
+    ```
+  </Accordion>
+
+  <Accordion title="Unifi Console">
+    Displays general connectivity status from a Unifi Network Controller.
+
+    <Warning>
+      Use a local Unifi account with at least read privileges — do not use a Ubiquiti cloud account.
+    </Warning>
+
+    ```yaml
+    - unifi_console:
+        url: https://unifi.host.or.ip:port
+        username: user
+        password: pass
+        key: unifiapikey  # required if using API key instead of username/password
+        site: Site Name   # optional, defaults to the controller's default site
+    ```
+
+    <Tip>
+      If you receive an "API Error" after entering incorrect credentials, you may need to recreate the container to clear the cached session.
+    </Tip>
+  </Accordion>
+</AccordionGroup>

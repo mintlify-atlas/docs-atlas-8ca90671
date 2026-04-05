@@ -1,0 +1,73 @@
+---
+title: "Build from Source"
+description: "Clone the Homepage repository and run it directly from source using Node.js and pnpm."
+---
+
+Building from source gives you full control over the codebase and is useful for local development or contributing to Homepage.
+
+## Prerequisites
+
+- **Node.js** — the version used in the official Docker image is Node 22
+- **pnpm** — Homepage uses pnpm as its package manager
+
+If `pnpm` is not already installed, install it via npm:
+
+```bash
+npm install -g pnpm
+```
+
+## Build and run
+
+<Steps>
+  <Step title="Clone the repository">
+    ```bash
+    git clone https://github.com/gethomepage/homepage.git
+    ```
+  </Step>
+
+  <Step title="Install dependencies">
+    ```bash
+    pnpm install
+    ```
+  </Step>
+
+  <Step title="Set up initial config files">
+    If this is your first time running Homepage, copy the skeleton config directory to populate example configuration files:
+
+    ```bash
+    cp -r src/skeleton config/
+    ```
+  </Step>
+
+  <Step title="Choose your run mode">
+    <CodeGroup>
+
+    ```bash Development server
+    pnpm dev
+    ```
+
+    ```bash Production build and start
+    pnpm build
+    HOMEPAGE_ALLOWED_HOSTS=gethomepage.dev:1234 pnpm start
+    ```
+
+    </CodeGroup>
+
+    The development server supports hot reload. For production, always build first and then start.
+  </Step>
+</Steps>
+
+<Note>
+  `HOMEPAGE_ALLOWED_HOSTS` is required to access Homepage from any host other than `localhost`. Set it to the hostname (and port, if non-standard) you use to reach the server. See the [allowed hosts reference](/installation/docker#homepage_allowed_hosts) for full details.
+</Note>
+
+## Updating
+
+When you pull a newer version of Homepage, rebuild the static files before starting:
+
+```bash
+git pull
+pnpm install
+pnpm build
+HOMEPAGE_ALLOWED_HOSTS=gethomepage.dev:1234 pnpm start
+```

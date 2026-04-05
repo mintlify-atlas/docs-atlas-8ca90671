@@ -1,0 +1,127 @@
+---
+title: "Docker Installation"
+description: "Run Homepage as a Docker container using Docker Compose or docker run, with support for non-root users and environment-based secrets."
+---
+
+<Info>
+  Homepage does not include an authentication layer. Deploy it behind a reverse proxy that enforces authentication and TLS, or restrict access via a VPN.
+</Info>
+
+## `HOMEPAGE_ALLOWED_HOSTS`
+
+As of v1.0, the `HOMEPAGE_ALLOWED_HOSTS` environment variable is required to access Homepage from any host other than `localhost`. It accepts a comma-separated list of allowed hostnames and optional ports.
+
+`localhost:3000` and `127.0.0.1:3000` are always permitted. Add your domain or IP to allow external access:
+
+```
+HOMEPAGE_ALLOWED_HOSTS=gethomepage.dev,192.168.1.2:1234
+```
+
+If you see host validation errors, check the Homepage logs and confirm the host shown there exactly matches an entry in the list.
+
+<Tip>
+  Setting `HOMEPAGE_ALLOWED_HOSTS=*` disables host validation entirely. This is not recommended for public deployments.
+</Tip>
+
+## Installation
+
+<Steps>
+  <Step title="Create your config directory">
+    Create a local directory to hold your Homepage configuration files. Homepage will read and write YAML config files from this directory.
+
+    ```bash
+    mkdir -p /path/to/config
+    ```
+  </Step>
+
+  <Step title="Choose your deployment method">
+    Run Homepage using Docker Compose (recommended) or `docker run`.
+
+    <CodeGroup>
+
+    ```yaml docker-compose.yml
+    services:
+      homepage:
+        image: ghcr.io/gethomepage/homepage:latest
+        container_name: homepage
+        ports:
+          - 3000:3000
+        volumes:
+          - /path/to/config:/app/config # Make sure your local config directory exists
+          - /var/run/docker.sock:/var/run/docker.sock:ro # (optional) For docker integrations
+        environment:
+          HOMEPAGE_ALLOWED_HOSTS: gethomepage.dev # required, may need port
+    ```
+
+    ```bash docker run
+    docker run \
+      -p 3000:3000 \
+      -e HOMEPAGE_ALLOWED_HOSTS=gethomepage.dev \
+      -v /path/to/config:/app/config \
+      -v /var/run/docker.sock:/var/run/docker.sock \
+      ghcr.io/gethomepage/homepage:latest
+    ```
+
+    </CodeGroup>
+  </Step>
+
+  <Step title="Start the container">
+    ```bash
+    docker compose up -d
+    ```
+
+    Homepage is now available at `http://localhost:3000`.
+  </Step>
+</Steps>
+
+## Running as non-root
+
+By default the container runs as root. You can run it as a non-root user by setting the `PUID` and `PGID` environment variables.
+
+<Warning>
+  When using `PUID`/`PGID`, ensure that any volumes mounted into the container are owned by that user and group. Using the Docker socket directly requires either running as root or adding the user to the `docker` group.
+</Warning>
+
+In the example below, `$PUID` and `$PGID` are read from a `.env` file in the same directory as `docker-compose.yml`.
+
+```yaml docker-compose.yml (non-root)
+services:
+  homepage:
+    image: ghcr.io/gethomepage/homepage:latest
+    container_name: homepage
+    ports:
+      - 3000:3000
+    volumes:
+      - /path/to/config:/app/config # Make sure your local config directory exists
+      - /var/run/docker.sock:/var/run/docker.sock:ro # (optional) For docker integrations
+    environment:
+      HOMEPAGE_ALLOWED_HOSTS: gethomepage.dev # required, may need port
+      PUID: $PUID
+      PGID: $PGID
+```
+
+## Environment secrets
+
+You can reference environment variables inside your YAML config files to avoid storing sensitive values in plain text.
+
+| Variable prefix | Behaviour |
+|---|---|
+| `HOMEPAGE_VAR_XXX` | The value of the variable replaces `{{HOMEPAGE_VAR_XXX}}` anywhere in your config files. |
+| `HOMEPAGE_FILE_XXX` | The variable's value is treated as a file path. The file's contents replace `{{HOMEPAGE_FILE_XXX}}` in your config files. |
+
+**Example** — store an API key as an environment variable:
+
+```yaml docker-compose.yml
+environment:
+  HOMEPAGE_ALLOWED_HOSTS: gethomepage.dev
+  HOMEPAGE_VAR_MY_API_KEY: your-secret-key
+```
+
+Then reference it in a config file:
+
+```yaml services.yaml
+- My Service:
+    href: https://example.com
+    widget:
+      key: "{{HOMEPAGE_VAR_MY_API_KEY}}"
+```

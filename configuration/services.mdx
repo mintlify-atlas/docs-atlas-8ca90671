@@ -1,0 +1,349 @@
+---
+title: "Services"
+description: "Configure service groups, widgets, monitoring, and integrations in services.yaml."
+---
+
+Services are configured in `services.yaml`. You can have any number of groups and any number of services per group.
+
+## Groups
+
+Groups are defined as top-level array entries.
+
+```yaml
+- Group A:
+    - Service A:
+        href: http://localhost/
+
+- Group B:
+    - Service B:
+        href: http://localhost/
+```
+
+### Nested groups
+
+Groups can be nested by using the same format as top-level groups.
+
+```yaml
+- Group A:
+    - Service A:
+        href: http://localhost/
+
+    - Group B:
+        - Service B:
+            href: http://localhost/
+
+        - Service C:
+            href: http://localhost/
+```
+
+## Service definition
+
+Services are defined as array entries within groups. Each service supports the following core properties:
+
+```yaml
+- Group A:
+    - My Service:
+        href: http://localhost/
+        description: A short description
+        icon: myservice.png
+```
+
+You can also specify the target location in which to open the link. See [Settings](/configuration/settings#link-target) for details on the `target` option.
+
+## Icons
+
+Services may have an icon. You can use icons from [Dashboard Icons](https://github.com/homarr-labs/dashboard-icons) by passing the icon name with or without `.png`, `.webp`, or `.svg` to specify the format.
+
+You can also use prefixed icons from these libraries:
+
+| Prefix | Library | Example |
+|--------|---------|---------|
+| `mdi-` | [Material Design Icons](https://pictogrammers.com/library/mdi/) | `mdi-flask-outline` |
+| `si-` | [Simple Icons](https://simpleicons.org/) | `si-sonarr` |
+| `sh-` | [selfh.st/icons](https://selfh.st/icons/) | `sh-sonarr` or `sh-sonarr.svg` |
+
+Append a hex color code to `mdi-` or `si-` icons to set a custom color, for example `mdi-flask-outline-#f0d453` or `si-sonarr-#a712a2`.
+
+<Warning>
+Material Design Icons for **brands** were deprecated and may be removed in the future. Use Simple Icons (`si-`) for brand icons to avoid issues.
+</Warning>
+
+To use a **remote icon**, pass the absolute URL:
+
+```yaml
+icon: https://example.com/myicon.png
+```
+
+To use a **local icon**, create a Docker mount to `/app/public/icons` and reference your icon as `/icons/myicon.png`. Restart the container after adding new icons.
+
+```yaml
+- Group A:
+    - Sonarr:
+        icon: sonarr.png
+        href: http://sonarr.host/
+        description: Series management
+
+- Group B:
+    - Radarr:
+        icon: radarr.png
+        href: http://radarr.host/
+        description: Movie management
+
+- Group C:
+    - My Custom Service:
+        icon: mdi-flask-outline
+        href: http://service.host/
+        description: My cool service
+```
+
+## Monitoring
+
+<AccordionGroup>
+  <Accordion title="Ping">
+    The optional `ping` property monitors the availability of an external host using a true ICMP ping. Only IPv4 is supported.
+
+    <Note>
+    Because ping uses the underlying host's `ping` command, you may need to install the `iputils-ping` package on your host system.
+    </Note>
+
+    ```yaml
+    - Group A:
+        - Sonarr:
+            icon: sonarr.png
+            href: http://sonarr.host/
+            ping: sonarr.host
+
+    - Group B:
+        - Radarr:
+            icon: radarr.png
+            href: http://radarr.host/
+            ping: some.other.host
+    ```
+
+    You can change how the ping indicator looks using the `statusStyle` setting. See [Settings](/configuration/settings#status-style).
+  </Accordion>
+
+  <Accordion title="Site monitor">
+    The optional `siteMonitor` property monitors the availability of a URL and displays the response time. The monitor URL does not have to match your `href` or `ping` URL.
+
+    <Note>
+    Site monitor works by making an HTTP `HEAD` request (falling back to `GET`). It will not authenticate through a reverse proxy or login page. Use an internal URL if your service sits behind a proxy or auth layer.
+    </Note>
+
+    ```yaml
+    - Group A:
+        - Sonarr:
+            icon: sonarr.png
+            href: http://sonarr.host/
+            siteMonitor: http://sonarr.host/
+
+    - Group B:
+        - Radarr:
+            icon: radarr.png
+            href: http://radarr.host/
+            siteMonitor: http://some.other.host/
+    ```
+
+    You can change how the site monitor indicator looks using the `statusStyle` setting. See [Settings](/configuration/settings#status-style).
+  </Accordion>
+</AccordionGroup>
+
+## Service widgets
+
+Each service can have a widget attached to it. The widget type often matches the service, but this is not required.
+
+```yaml
+- Emby:
+    icon: emby.png
+    href: http://emby.host.or.ip/
+    description: Movies & TV Shows
+    widget:
+      type: emby
+      url: http://emby.host.or.ip
+      key: apikeyapikeyapikeyapikeyapikey
+```
+
+<AccordionGroup>
+  <Accordion title="Multiple widgets">
+    A service can have multiple widgets by using the `widgets` (plural) key instead of `widget`.
+
+    <Note>
+    Multiple widgets per service are not yet supported with Kubernetes ingress annotations.
+    </Note>
+
+    ```yaml
+    - Emby:
+        icon: emby.png
+        href: http://emby.host.or.ip/
+        description: Movies & TV Shows
+        widgets:
+          - type: emby
+            url: http://emby.host.or.ip
+            key: apikeyapikeyapikeyapikeyapikey
+          - type: uptimekuma
+            url: http://uptimekuma.host.or.ip:port
+            slug: statuspageslug
+    ```
+  </Accordion>
+
+  <Accordion title="Field visibility">
+    Use the `fields` property to control which widget fields are displayed. If `fields` is omitted, all fields are shown. The value must be a valid YAML array of strings.
+
+    ```yaml
+    - Sonarr:
+        icon: sonarr.png
+        href: http://sonarr.host.or.ip
+        widget:
+          type: sonarr
+          fields: ["wanted", "queued"]
+          url: http://sonarr.host.or.ip
+          key: apikeyapikeyapikeyapikeyapikey
+    ```
+  </Accordion>
+
+  <Accordion title="Custom HTTP headers">
+    Widgets that make HTTP calls support extra request headers via `headers`. This is useful when a reverse proxy expects a secret header.
+
+    ```yaml
+    - UptimeRobot:
+        icon: uptimekuma.png
+        href: https://uptimerobot.com/
+        widget:
+          type: uptimerobot
+          url: https://api.uptimerobot.com
+          key: ${UPTIMEROBOT_API_KEY}
+          headers:
+            User-Agent: homepage
+            X-Auth-Key: your-secret-here
+    ```
+
+    When defining services via Docker labels or Kubernetes annotations, use dot-notation:
+
+    - Docker label: `homepage.widget.headers.X-Auth-Key=secret`
+    - Kubernetes annotation: `gethomepage.dev/widget.headers.X-Auth-Key: "secret"`
+  </Accordion>
+
+  <Accordion title="Block highlighting">
+    Widgets can tint their metric block text based on rules defined alongside the service. Attach a `highlight` section to the widget and map each field key to one or more numeric or string rules.
+
+    ```yaml
+    - Sonarr:
+        icon: sonarr.png
+        href: http://sonarr.host.or.ip
+        widget:
+          type: sonarr
+          url: http://sonarr.host.or.ip
+          key: ${SONARR_API_KEY}
+          highlight:
+            queued:
+              numeric:
+                - level: danger
+                  when: gte
+                  value: 20
+                - level: warn
+                  when: gte
+                  value: 5
+                - level: good
+                  when: eq
+                  value: 0
+            status:
+              string:
+                - level: danger
+                  when: regex
+                  value: "(failed|import) pending"
+                - level: good
+                  when: equals
+                  value: "All good"
+            status_code:
+              string:
+                - level: warn
+                  when: regex
+                  value: "^5\\d{2}$"
+    ```
+
+    **Numeric operators** for the `when` property: `gt`, `gte`, `lt`, `lte`, `eq`, `ne`, `between`, `outside`.
+
+    **String operators** for the `when` property: `equals`, `includes`, `startsWith`, `endsWith`, `regex`.
+
+    Each rule can be inverted with `negate: true`. String rules also accept `caseSensitive: true` and custom regex `flags`.
+
+    To highlight only the value portion of a block (not the label), set `valueOnly: true` on the field:
+
+    ```yaml
+    highlight:
+      queued:
+        valueOnly: true
+        numeric:
+          - level: warn
+            when: gte
+            value: 5
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Docker integration
+
+Services can be connected to a Docker container running locally or on a remote machine.
+
+```yaml
+- Group A:
+    - Service A:
+        href: http://localhost/
+        description: This is my service
+        server: my-server
+        container: my-container
+
+- Group B:
+    - Service B:
+        href: http://localhost/
+        description: This is another service
+        server: other-server
+        container: other-container
+```
+
+Clicking the status label on a service with Docker integration enabled expands the container stats panel, showing CPU, memory, and network activity.
+
+<Tip>
+You can control whether stats are expanded by default using `showStats`. See [Settings](/configuration/settings#show-container-stats).
+</Tip>
+
+## Kubernetes integration
+
+Services also support Kubernetes-based status monitoring. Configure the `namespace` and `app` properties to connect to a Kubernetes deployment:
+
+```yaml
+- Group A:
+    - My App:
+        href: http://my-app.host/
+        description: My Kubernetes app
+        namespace: default
+        app: my-app
+```
+
+For full Kubernetes setup, see the [Kubernetes integration](/integrations/kubernetes) page.
+
+## Service integrations (widgets)
+
+Services can have a service widget (integration) attached independently of Docker or Kubernetes integration. For configuration details of each supported integration, see the [Widgets](/widgets/service-widgets) page.
+
+```yaml
+- Group A:
+    - Sonarr:
+        icon: sonarr.png
+        href: http://sonarr.host/
+        description: Series management
+        widget:
+          type: sonarr
+          url: http://sonarr.host
+          key: apikeyapikeyapikeyapikeyapikey
+
+- Group B:
+    - Radarr:
+        icon: radarr.png
+        href: http://radarr.host/
+        description: Movie management
+        widget:
+          type: radarr
+          url: http://radarr.host
+          key: apikeyapikeyapikeyapikeyapikey
+```

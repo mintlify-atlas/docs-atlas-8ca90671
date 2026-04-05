@@ -1,0 +1,405 @@
+---
+title: "Service Widgets"
+description: "Attach live data from 100+ services directly to your Homepage service cards."
+---
+
+Service widgets connect to a service's API and display live statistics on your dashboard card. They are configured inside each service entry in `services.yaml` using the `widget:` block.
+
+```yaml services.yaml
+- Media:
+    - Sonarr:
+        icon: sonarr.png
+        href: http://sonarr.host/
+        description: TV show management
+        widget:
+          type: sonarr
+          url: http://sonarr.host
+          key: apikeyapikeyapikeyapikeyapikey
+```
+
+## Configuration options
+
+### Field visibility
+
+Show only specific fields by passing a `fields` array:
+
+```yaml
+widget:
+  type: sonarr
+  url: http://sonarr.host
+  key: apikeyapikeyapikeyapikeyapikey
+  fields: ["wanted", "queued"]
+```
+
+### Multiple widgets per service
+
+Attach more than one widget to a single service using `widgets:` (plural):
+
+```yaml
+- Emby:
+    icon: emby.png
+    href: http://emby.host/
+    widgets:
+      - type: emby
+        url: http://emby.host
+        key: yourembyapikey
+      - type: uptimekuma
+        url: http://uptimekuma.host:port
+        slug: statuspageslug
+```
+
+### Custom HTTP headers
+
+Pass extra request headers for widgets that call HTTP APIs:
+
+```yaml
+widget:
+  type: uptimerobot
+  url: https://api.uptimerobot.com
+  key: ${UPTIMEROBOT_API_KEY}
+  headers:
+    X-Auth-Key: your-secret-here
+```
+
+### Block highlighting
+
+Tint widget metric blocks automatically based on rules:
+
+```yaml
+widget:
+  type: sonarr
+  url: http://sonarr.host
+  key: ${SONARR_API_KEY}
+  highlight:
+    queued:
+      numeric:
+        - level: danger
+          when: gte
+          value: 20
+        - level: warn
+          when: gte
+          value: 5
+        - level: good
+          when: eq
+          value: 0
+    status:
+      string:
+        - level: danger
+          when: regex
+          value: "(failed|import) pending"
+```
+
+Supported numeric operators: `gt`, `gte`, `lt`, `lte`, `eq`, `ne`, `between`, `outside`. String operators: `equals`, `includes`, `startsWith`, `endsWith`, `regex`. Add `negate: true` to invert a rule.
+
+---
+
+## Popular service widgets
+
+<AccordionGroup>
+  <Accordion title="Sonarr">
+    TV show management. Find your API key under **Settings > General**.
+
+    Allowed fields: `wanted`, `queued`, `series`.
+
+    ```yaml
+    widget:
+      type: sonarr
+      url: http://sonarr.host.or.ip
+      key: apikeyapikeyapikeyapikeyapikey
+      enableQueue: true  # optional, defaults to false
+    ```
+  </Accordion>
+
+  <Accordion title="Radarr">
+    Movie management. Find your API key under **Settings > General**.
+
+    Allowed fields: `wanted`, `missing`, `queued`, `movies`.
+
+    ```yaml
+    widget:
+      type: radarr
+      url: http://radarr.host.or.ip
+      key: apikeyapikeyapikeyapikeyapikey
+    ```
+  </Accordion>
+
+  <Accordion title="Plex">
+    Media server. Get your token from Plex account settings.
+
+    Allowed fields: `streams`, `movies`, `tv`, `albums`.
+
+    ```yaml
+    widget:
+      type: plex
+      url: http://plex.host.or.ip:32400
+      key: yourplextoken
+    ```
+  </Accordion>
+
+  <Accordion title="Pi-hole">
+    DNS ad blocker. Your API key is found in **Settings > API**.
+
+    Allowed fields: `queries`, `blocked`, `blocked_percent`, `gravity`.
+
+    <Note>
+      The `blocked` and `blocked_percent` fields are merged by default (e.g. "1,234 (15%)"). Explicitly including `blocked_percent` in `fields` shows them separately.
+    </Note>
+
+    ```yaml
+    widget:
+      type: pihole
+      url: http://pi.hole.or.ip
+      version: 6   # required if running Pi-hole v6+, defaults to 5
+      key: yourpiholeapikey  # optional; in v6 can be your password or app password
+    ```
+  </Accordion>
+
+  <Accordion title="Uptime Kuma">
+    Uptime monitoring. Use a Status Page slug (not a monitor slug).
+
+    Allowed fields: `up`, `down`, `pending`, `maintenance`.
+
+    ```yaml
+    widget:
+      type: uptimekuma
+      url: http://uptimekuma.host:port
+      slug: statuspageslug
+    ```
+  </Accordion>
+
+  <Accordion title="Portainer">
+    Container management. Generate an API token in **Account settings**.
+
+    Allowed fields: `running`, `stopped`, `total`.
+
+    ```yaml
+    widget:
+      type: portainer
+      url: https://portainer.host:9443
+      env: 1        # environment ID
+      key: yourportainerapikey
+    ```
+  </Accordion>
+
+  <Accordion title="Glances">
+    System monitoring tool. Provides host-level CPU, memory, and disk stats.
+
+    Allowed fields: `cpu`, `mem`, `cputemp`, `uptime`, `load`.
+
+    ```yaml
+    widget:
+      type: glances
+      url: http://glances.host:61208
+      version: 4   # optional, defaults to 3
+      metric: cpu
+    ```
+  </Accordion>
+
+  <Accordion title="Nextcloud">
+    Self-hosted cloud. Requires admin credentials.
+
+    Allowed fields: `cpuload`, `memoryusage`, `freespace`, `activeusers`, `numfiles`, `numshares`.
+
+    ```yaml
+    widget:
+      type: nextcloud
+      url: https://nextcloud.host
+      username: admin
+      password: password
+    ```
+  </Accordion>
+
+  <Accordion title="Traefik">
+    Reverse proxy. No authentication required by default.
+
+    Allowed fields: `routers`, `services`, `middleware`.
+
+    ```yaml
+    widget:
+      type: traefik
+      url: http://traefik.host:8080
+      # username: admin   # optional
+      # password: pass    # optional
+    ```
+  </Accordion>
+
+  <Accordion title="Custom API">
+    Fetch data from any JSON API and display it as widget blocks.
+
+    ```yaml
+    widget:
+      type: customapi
+      url: http://custom.api.host/path/to/endpoint
+      refreshInterval: 10000  # ms, defaults to 10s
+      username: username       # optional basic auth
+      password: password       # optional basic auth
+      mappings:
+        - field: status
+          label: Status
+          format: text
+        - field: stats.cpu
+          label: CPU
+          format: percent
+        - field: stats.memory
+          label: Memory
+          format: bytes
+    ```
+
+    Use dot notation to access nested fields. Supported formats: `text`, `number`, `float`, `percent`, `duration`, `bytes`, `bitrate`, `size`, `date`, `relativeDate`.
+
+    Data transformation helpers:
+
+    ```yaml
+    mappings:
+      - field: power_watts
+        label: Power
+        format: float
+        scale: 0.001
+        suffix: "kW"
+      - field: state
+        label: State
+        format: text
+        remap:
+          - value: 0
+            to: "Offline"
+          - value: 1
+            to: "Online"
+          - any: true
+            to: "Unknown"
+    ```
+  </Accordion>
+</AccordionGroup>
+
+---
+
+## Full widget directory
+
+Homepage supports over 100 service widgets. Below is a categorized list of all widget types available. Each uses the `type:` key shown.
+
+<Tabs>
+  <Tab title="Media">
+    | Widget | type |
+    |--------|------|
+    | Plex | `plex` |
+    | Jellyfin | `jellyfin` |
+    | Emby | `emby` |
+    | Sonarr | `sonarr` |
+    | Radarr | `radarr` |
+    | Lidarr | `lidarr` |
+    | Readarr | `readarr` |
+    | Bazarr | `bazarr` |
+    | Prowlarr | `prowlarr` |
+    | Navidrome | `navidrome` |
+    | Audiobookshelf | `audiobookshelf` |
+    | Kavita | `kavita` |
+    | Komga | `komga` |
+    | Immich | `immich` |
+    | Photoprism | `photoprism` |
+    | Calibre-Web | `calibreweb` |
+    | Plex-Tautulli | `tautulli` |
+    | Stash | `stash` |
+    | Seerr (Overseerr/Jellyseerr) | `seerr` |
+    | Ombi | `ombi` |
+    | Tubearchivist | `tubearchivist` |
+    | Your Spotify | `yourspotify` |
+  </Tab>
+  <Tab title="Downloads">
+    | Widget | type |
+    |--------|------|
+    | qBittorrent | `qbittorrent` |
+    | Transmission | `transmission` |
+    | Deluge | `deluge` |
+    | SABnzbd | `sabnzbd` |
+    | NZBGet | `nzbget` |
+    | ruTorrent | `rutorrent` |
+    | Flood | `flood` |
+    | JDownloader | `jdownloader` |
+    | pyLoad | `pyload` |
+    | Autobrr | `autobrr` |
+    | Tdarr | `tdarr` |
+    | FileFlows | `fileflows` |
+  </Tab>
+  <Tab title="Monitoring">
+    | Widget | type |
+    |--------|------|
+    | Uptime Kuma | `uptimekuma` |
+    | Healthchecks | `healthchecks` |
+    | Netdata | `netdata` |
+    | Grafana | `grafana` |
+    | Prometheus | `prometheus` |
+    | Glances | `glances` |
+    | Gatus | `gatus` |
+    | Beszel | `beszel` |
+    | Zabbix | `zabbix` |
+    | Checkmk | `checkmk` |
+    | UptimeRobot | `uptimerobot` |
+    | Pi-hole | `pihole` |
+    | AdGuard Home | `adguardhome` |
+    | Technitium DNS | `technitium` |
+    | NextDNS | `nextdns` |
+    | Scrutiny | `scrutiny` |
+    | Speedtest Tracker | `speedtest` |
+    | MySpeed | `myspeed` |
+  </Tab>
+  <Tab title="Networking">
+    | Widget | type |
+    |--------|------|
+    | Traefik | `traefik` |
+    | Nginx Proxy Manager | `nginxproxymanager` |
+    | Cloudflared | `cloudflared` |
+    | Tailscale | `tailscale` |
+    | Headscale | `headscale` |
+    | WireGuard Easy | `wgeasy` |
+    | Unifi Controller | `unifi` |
+    | OpenWrt | `openwrt` |
+    | pfSense | `pfsense` |
+    | OPNsense | `opnsense` |
+    | FritzBox | `fritzbox` |
+    | Gluetun | `gluetun` |
+    | Pangolin | `pangolin` |
+    | CrowdSec | `crowdsec` |
+  </Tab>
+  <Tab title="Infrastructure">
+    | Widget | type |
+    |--------|------|
+    | Portainer | `portainer` |
+    | Proxmox | `proxmox` |
+    | Proxmox Backup Server | `proxmoxbackupserver` |
+    | TrueNAS | `truenas` |
+    | Synology DiskStation | `diskstation` |
+    | Synology DownloadStation | `downloadstation` |
+    | OpenMediaVault | `openmediavault` |
+    | Unraid | `unraid` |
+    | QNAP | `qnap` |
+    | ArgoCD | `argocd` |
+    | Komodo | `komodo` |
+    | Watchtower | `watchtower` |
+    | Dockhand | `dockhand` |
+    | Kopia | `kopia` |
+    | UrBackup | `urbackup` |
+    | Backrest | `backrest` |
+  </Tab>
+  <Tab title="Home & Finance">
+    | Widget | type |
+    |--------|------|
+    | Home Assistant | `homeassistant` |
+    | Homebridge | `homebridge` |
+    | ESPHome | `esphome` |
+    | Evcc | `evcc` |
+    | Moonraker | `moonraker` |
+    | Octoprint | `octoprint` |
+    | Frigate | `frigate` |
+    | Firefly III | `firefly` |
+    | Ghostfolio | `ghostfolio` |
+    | Wallos | `wallos` |
+    | Stocks | `stocks` |
+    | CoinMarketCap | `coinmarketcap` |
+    | Mealie | `mealie` |
+    | Tandoor | `tandoor` |
+    | LubeLogger | `lubelogger` |
+  </Tab>
+</Tabs>
+
+<Info>
+  The full configuration for every widget — including all fields, auth options, and examples — is available in the [Homepage GitHub repository](https://github.com/gethomepage/homepage/tree/main/docs/widgets/services).
+</Info>

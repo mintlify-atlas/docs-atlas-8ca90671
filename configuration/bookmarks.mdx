@@ -1,0 +1,65 @@
+---
+title: "Bookmarks"
+description: "Configure bookmark groups and links in bookmarks.yaml."
+---
+
+Bookmarks are configured in `bookmarks.yaml`. They work like [Services](/configuration/services) in how groups and lists are structured, but are simpler — they contain no extra features beyond being a link.
+
+## Format
+
+Each bookmark entry in a group supports the following properties:
+
+| Property | Description |
+|----------|-------------|
+| `abbr` | Two-letter abbreviation shown as the bookmark icon. The design expects 2 letters but does not enforce it. |
+| `href` | The URL the bookmark links to. |
+| `icon` | Optional icon. Accepts the same options as [service icons](/configuration/services#icons). If both `icon` and `abbr` are supplied, `icon` takes precedence. |
+| `description` | Optional description. Defaults to the hostname of the link if not set. |
+
+## Example
+
+```yaml
+- Developer:
+    - Github:
+        - abbr: GH
+          href: https://github.com/
+
+- Social:
+    - Reddit:
+        - icon: reddit.png
+          href: https://reddit.com/
+          description: The front page of the internet
+
+- Entertainment:
+    - YouTube:
+        - abbr: YT
+          href: https://youtube.com/
+```
+
+<Note>
+The default `bookmarks.yaml` included with Homepage is a working example of this format.
+</Note>
+
+## Icons
+
+You can use an icon for bookmarks with the same options available for service icons — Dashboard Icons by name, prefixed icons (`mdi-`, `si-`, `sh-`), remote URLs, or local icons. See [Services — Icons](/configuration/services#icons) for the full reference.
+
+When both `abbr` and `icon` are set, `icon` takes precedence and `abbr` is ignored.
+
+## Layout and style
+
+Bookmark groups follow the same layout configuration as service groups in `settings.yaml`. You can set the style to `row`, configure columns, show only icons, and more. See [Settings — Layout](/configuration/settings#layout) for details.
+
+To show bookmarks as icons only (no labels), either configure it per group:
+
+```yaml
+layout:
+  Entertainment:
+    iconsOnly: true
+```
+
+or enable it globally:
+
+```yaml
+bookmarksStyle: icons
+```

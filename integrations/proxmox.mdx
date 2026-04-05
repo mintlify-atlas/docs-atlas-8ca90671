@@ -1,0 +1,124 @@
+---
+title: "Proxmox Integration"
+description: "Connect Homepage to a Proxmox VE node to display CPU and memory statistics for VMs and LXC containers."
+---
+
+Homepage can connect to Proxmox VE to display live CPU and memory stats for QEMU VMs and LXC containers. The connection is configured in `proxmox.yaml` using an API token.
+
+## Configuration
+
+Create `proxmox.yaml` in your Homepage config directory. The top-level key must match the Proxmox node name you will reference in your service entries.
+
+```yaml proxmox.yaml
+pve:                                     # must match your actual Proxmox node name
+  url: https://proxmox.host.or.ip:8006
+  token: username@pam!Token ID
+  secret: secret
+```
+
+To connect to multiple nodes, add an entry for each one:
+
+```yaml proxmox.yaml
+pve:
+  url: https://pve.example.com:8006
+  token: api@pam!homepage
+  secret: your-token-secret
+
+pve2:
+  url: https://pve2.example.com:8006
+  token: api@pam!homepage
+  secret: your-token-secret
+```
+
+## Connecting services
+
+Once `proxmox.yaml` is configured, attach a service entry to a specific VM or LXC container using the `proxmoxNode`, `proxmoxVMID`, and optionally `proxmoxType` fields.
+
+Only CPU and memory statistics are currently supported.
+
+<AccordionGroup>
+  <Accordion title="Configuration options">
+    - **`proxmoxNode`** — The Proxmox node name. Must match a key defined in `proxmox.yaml`.
+    - **`proxmoxVMID`** — The numeric ID of the VM or LXC container in Proxmox.
+    - **`proxmoxType`** *(optional)* — The virtualization type. Defaults to `qemu` for VMs. Set to `lxc` for LXC containers.
+  </Accordion>
+</AccordionGroup>
+
+<CodeGroup>
+
+```yaml QEMU VM (default)
+- HomeAssistant:
+    icon: home-assistant.png
+    href: http://homeassistant.local/
+    description: Home automation
+    proxmoxNode: pve
+    proxmoxVMID: 101
+    # proxmoxType: qemu  # default, can be omitted
+```
+
+```yaml LXC container
+- Nginx:
+    icon: nginx.png
+    href: http://nginx.local/
+    description: Web server
+    proxmoxNode: pve
+    proxmoxVMID: 200
+    proxmoxType: lxc
+```
+
+</CodeGroup>
+
+## Create a token
+
+Homepage connects to Proxmox using an API token scoped to a read-only role. Follow these steps to create a dedicated user and token.
+
+<Steps>
+  <Step title="Create a group">
+    In the Proxmox portal, navigate to **Datacenter** > **Permissions** > **Groups** and click **Create**. Name the group something descriptive, such as `api-ro-users`.
+  </Step>
+  <Step title="Assign the PVEAuditor role to the group">
+    Navigate to **Datacenter** > **Permissions** and click **Add** > **Group Permission**:
+
+    - **Path:** `/`
+    - **Group:** the group created above
+    - **Role:** `PVEAuditor`
+    - **Propagate:** checked
+  </Step>
+  <Step title="Create a user">
+    Navigate to **Datacenter** > **Permissions** > **Users** and click **Add**:
+
+    - **User name:** something descriptive, such as `api`
+    - **Realm:** `Linux PAM standard authentication`
+    - **Group:** the group created above
+  </Step>
+  <Step title="Create an API token">
+    Navigate to **Datacenter** > **Permissions** > **API Tokens** and click **Add**:
+
+    - **User:** the user created above
+    - **Token ID:** something descriptive, such as `homepage`
+    - **Privilege Separation:** checked
+
+    Copy the displayed secret — it will not be shown again.
+  </Step>
+  <Step title="Assign the PVEAuditor role to the token">
+    Navigate back to **Datacenter** > **Permissions** and click **Add** > **API Token Permission**:
+
+    - **Path:** `/`
+    - **API Token:** the token created above
+    - **Role:** `PVEAuditor`
+    - **Propagate:** checked
+  </Step>
+</Steps>
+
+After completing these steps, the token and secret map directly to the `token` and `secret` fields in `proxmox.yaml`:
+
+```yaml proxmox.yaml
+pve:
+  url: https://proxmox.host.or.ip:8006
+  token: api@pam!homepage   # format: username@realm!Token ID
+  secret: <copied secret>
+```
+
+<Note>
+  When running Homepage on Kubernetes, provide `proxmox.yaml` via a ConfigMap mounted at `/app/config`. See [Adding extra configuration files](/integrations/kubernetes#adding-extra-configuration-files-via-configmap) for details.
+</Note>

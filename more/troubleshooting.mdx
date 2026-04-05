@@ -1,0 +1,205 @@
+---
+title: "Troubleshooting"
+description: "Solutions to common issues when running and configuring Homepage."
+---
+
+## General tips
+
+Before diving into specific issues, these steps resolve the majority of problems:
+
+- Check the logs: `config/logs/homepage.log`, or run `docker logs homepage` for Docker deployments.
+- Check the browser console — it often surfaces errors that don't appear in the server log.
+- Click the **API Error Information** button on a failing widget. It shows whether Homepage can reach the service host and whether authentication is succeeding.
+- Set the `LOG_LEVEL` environment variable to `debug` for more verbose output.
+
+## Enabling debug logging
+
+Set the `LOG_LEVEL` environment variable to `debug` on your Homepage container or process:
+
+<CodeGroup>
+
+```yaml docker-compose.yml
+services:
+  homepage:
+    image: ghcr.io/gethomepage/homepage:latest
+    environment:
+      LOG_LEVEL: debug
+```
+
+```bash docker run
+docker run --name homepage \
+  -e LOG_LEVEL=debug \
+  ...
+  ghcr.io/gethomepage/homepage:latest
+```
+
+</CodeGroup>
+
+## Common issues
+
+<AccordionGroup>
+
+  <Accordion title="Container not starting / HOMEPAGE_ALLOWED_HOSTS error">
+    Homepage requires the `HOMEPAGE_ALLOWED_HOSTS` environment variable to be set to the hostname (and optionally port) used to access it. Without it, or if the value doesn't match the incoming `Host` header, Homepage will refuse to start or return an error.
+
+    Set it to match the hostname you use in your browser:
+
+    ```yaml
+    environment:
+      HOMEPAGE_ALLOWED_HOSTS: homepage.example.com
+    ```
+
+    If you access Homepage on a non-standard port, include the port:
+
+    ```yaml
+    environment:
+      HOMEPAGE_ALLOWED_HOSTS: homepage.example.com:8080
+    ```
+
+    <Note>
+      This is a security guard to prevent Host header injection. It is not a substitute for a reverse proxy and proper authentication when exposing Homepage publicly.
+    </Note>
+  </Accordion>
+
+  <Accordion title="Widgets not loading / API errors">
+    Most widget failures are configuration issues. Work through these checks in order:
+
+    1. **URL format** — Widget URLs must not end with a trailing `/` or include an API path. Each widget appends its own path. Set the base URL only, for example `http://192.168.1.10:8989`.
+
+    2. **Unique names** — Every service requires a unique name, and every group (including subgroups) must have a unique name. Duplicates cause unpredictable behavior.
+
+    3. **Network reachability** — Homepage must be able to reach the widget URL _from inside the container_. Test with:
+
+       ```bash
+       docker exec homepage ping SERVICEIPORDOMAIN
+       ```
+
+       If the ping fails, put the containers on the same Docker network or resolve any firewall issues.
+
+    4. **API response** — Once network connectivity is confirmed, check the raw API output. `curl` is not installed by default but can be added:
+
+       ```bash
+       # Add curl to the running container
+       docker exec homepage apk add curl
+
+       # Example: PiHole
+       docker exec homepage curl -L -k http://PIHOLEIPORHOST/admin/api.php
+
+       # Example: AdGuard
+       docker exec homepage curl -L -k -u 'username:password' http://ADGUARDIPORHOST/control/stats
+
+       # Example: Portainer
+       docker exec homepage curl -L -k -H 'X-Api-Key:YOURKEY' \
+         'https://PORTAINERIPORHOST:PORT/api/endpoints/2/docker/containers/json'
+
+       # Example: Sonarr
+       docker exec homepage curl -L -k \
+         'http://SONARRIPORHOST:PORT/api/v3/queue?apikey=YOURAPIKEY'
+       ```
+
+    5. **Hide errors** — If you want to suppress error messages in the UI while debugging, set `hideErrors: true` in `settings.yaml` (globally) or on an individual service widget in `services.yaml`.
+  </Accordion>
+
+  <Accordion title="Docker service discovery not working">
+    For automatic Docker service discovery, Homepage needs access to the Docker socket:
+
+    ```yaml
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    ```
+
+    Verify the socket is mounted and that the Homepage container has read permission. On systems with strict socket permissions you may need to add Homepage to the `docker` group or adjust the `PGID` environment variable to match.
+
+    Labels must be applied to the container you want discovered. The label format follows a specific pattern — see the [Docker integration](/integrations/docker) docs for the full label reference.
+
+    <Tip>
+      Set `LOG_LEVEL=debug` to see Docker discovery output in the logs, which shows which containers are found and which labels are parsed.
+    </Tip>
+  </Accordion>
+
+  <Accordion title="Kubernetes service discovery not working">
+    Homepage discovers Kubernetes services via Ingress (or Gateway API) annotations. Check the following:
+
+    - **RBAC** — The Homepage service account must have permission to `list` and `get` Ingress resources (and optionally Services, Deployments, etc.) in the relevant namespaces. Check the ClusterRole or Role bound to the Homepage service account.
+    - **Annotations** — Annotations must be placed on the correct resource (Ingress or Service depending on your configuration). Refer to the [Kubernetes integration](/integrations/kubernetes) docs for the exact annotation keys.
+    - **Namespace scope** — By default Homepage discovers services across all namespaces. If RBAC restricts it to a specific namespace, only services there will be discovered.
+
+    <Tip>
+      Set `LOG_LEVEL=debug` to see which Kubernetes resources Homepage is finding and how annotations are being interpreted.
+    </Tip>
+  </Accordion>
+
+  <Accordion title="Background image not showing">
+    <Warning>
+      You must restart the container any time you add new images. This is a limitation of the Next.js static site server.
+    </Warning>
+
+    <Warning>
+      Do not create a bind mount to the entire `/app/public/` directory. Mount a subdirectory instead, for example `/app/public/images`.
+    </Warning>
+
+    Mount your images directory and reference the image in `settings.yaml`:
+
+    ```yaml
+    # docker-compose.yml
+    volumes:
+      - /my/homepage/images:/app/public/images
+    ```
+
+    ```yaml
+    # settings.yaml
+    background: /images/background.png
+    ```
+
+    After adding a new image file, restart the container for it to be served.
+  </Accordion>
+
+  <Accordion title="Custom icons not showing">
+    After correctly adding custom icons and referencing them in your service configuration, if they still don't appear, recreate (restart) the container. New static files require a container restart to be picked up by the Next.js static server.
+
+    <Note>
+      See the [Icons](/configuration/services#icons) documentation for the correct way to map custom icon files to services.
+    </Note>
+  </Accordion>
+
+  <Accordion title="Finding and configuring logs">
+    **Log file location**
+
+    By default, Homepage writes logs to a `logs` subdirectory of your config folder: `config/logs/homepage.log`. You can change the base path with the `logpath` setting in `settings.yaml`:
+
+    ```yaml
+    logpath: /logfile/path
+    ```
+
+    A `logs` folder will be created at the path you specify.
+
+    **Log output targets**
+
+    By default, logs are sent to both `stdout` and the log file. Control this with the `LOG_TARGETS` environment variable:
+
+    | Value    | Behavior                         |
+    | -------- | -------------------------------- |
+    | `both`   | stdout and file (default)        |
+    | `stdout` | stdout only                      |
+    | `file`   | Log file only                    |
+
+    ```yaml
+    # docker-compose.yml
+    environment:
+      LOG_TARGETS: stdout
+    ```
+
+    For Docker deployments you can always view stdout logs with:
+
+    ```bash
+    docker logs homepage
+    ```
+  </Accordion>
+
+  <Accordion title="Config changes not taking effect">
+    Most configuration files (`services.yaml`, `bookmarks.yaml`, `widgets.yaml`, `docker.yaml`) are reloaded automatically. However, changes to `settings.yaml` require a page refresh or a container restart to take effect.
+
+    Click the refresh icon in the bottom-right corner of the page to regenerate the static HTML after editing `settings.yaml`.
+  </Accordion>
+
+</AccordionGroup>
